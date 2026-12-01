@@ -48,10 +48,10 @@
 
   // ---------- rangos celestiales ----------
   const RANKS = [
-    { n: 'Mortal', min: 0, tier: 0 }, { n: 'Querubín I', min: 30, tier: 1 }, { n: 'Querubín II', min: 60, tier: 1 }, { n: 'Querubín III', min: 95, tier: 1 },
-    { n: 'Serafín I', min: 135, tier: 2 }, { n: 'Serafín II', min: 180, tier: 2 }, { n: 'Serafín III', min: 230, tier: 2 },
-    { n: 'Inmortal I', min: 290, tier: 3 }, { n: 'Inmortal II', min: 350, tier: 3 }, { n: 'Inmortal III', min: 420, tier: 3 },
-    { n: 'Radiante', min: 500, tier: 4 }
+    { n: 'Mortal', min: 0, tier: 0 }, { n: 'Cherub I', min: 30, tier: 1 }, { n: 'Cherub II', min: 60, tier: 1 }, { n: 'Cherub III', min: 95, tier: 1 },
+    { n: 'Seraph I', min: 135, tier: 2 }, { n: 'Seraph II', min: 180, tier: 2 }, { n: 'Seraph III', min: 230, tier: 2 },
+    { n: 'Immortal I', min: 290, tier: 3 }, { n: 'Immortal II', min: 350, tier: 3 }, { n: 'Immortal III', min: 420, tier: 3 },
+    { n: 'Radiant', min: 500, tier: 4 }
   ];
   const XP_MAX = 119 * (IV.length - 1);
   function rankOf(xp) {
@@ -69,7 +69,7 @@
     let rays = '';
     if (tier === 4) for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; rays += `<line x1="${32 + Math.cos(t) * 23}" y1="${34 + Math.sin(t) * 23}" x2="${32 + Math.cos(t) * 30}" y2="${34 + Math.sin(t) * 30}" stroke="${g}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }
     const halo = tier >= 1 ? `<ellipse cx="32" cy="13" rx="${8 + tier}" ry="2.6" fill="none" stroke="${g}" stroke-width="2.2"/>` : '';
-    // Inmortal: doble halo (eternidad) y una gema dentro del rombo
+    // Immortal: doble halo (eternidad) y una gema dentro del rombo
     const core = tier === 3 ? `<ellipse cx="32" cy="7.5" rx="7" ry="2" fill="none" stroke="${g}" stroke-width="1.6" opacity=".6"/><path d="M32 30 L36 37 L32 44 L28 37 Z" fill="${g}"/>` : '';
     return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="emblem">${rays}${w}<path d="M32 21 L42 38 L32 52 L22 38 Z" fill="none" stroke="${g}" stroke-width="2.4" stroke-linejoin="round"/>${core}${halo}</svg>`;
   }

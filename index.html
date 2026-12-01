@@ -360,13 +360,13 @@ function renderProg() {
   const best = unlocked().map(c => ({c, s: stats(S.u[c.id])})).filter(x => x.s.ao5 != null).sort((a, b) => a.s.ao5 - b.s.ao5).slice(0, 8);
   $('bestList').innerHTML = best.length ? best.map(({c, s}) => `<div class="li"><div class="im">${svg(c)}</div><div style="flex:1"><b style="font-weight:500">${esc(c.name)}</b><div class="tiny faint">${c.set}</div></div><div style="text-align:right"><b class="mono">${fmtMs(s.ao5)}</b><div class="tiny faint">mejor ${fmtMs(s.best)}</div></div></div>`).join('') : '<div class="empty">Haz al menos 3 intentos de un caso para ver tus tiempos.</div>';
   const r = rankOf(xp());
-  const tiers = [['Mortal', 0, 'Empiezas aquí'], ['Querubín', 1, '30 XP'], ['Serafín', 2, '135 XP'], ['Inmortal', 3, '290 XP'], ['Radiante', 4, '500 XP']];
+  const tiers = [['Mortal', 0, 'Empiezas aquí'], ['Cherub', 1, '30 XP'], ['Seraph', 2, '135 XP'], ['Immortal', 3, '290 XP'], ['Radiant', 4, '500 XP']];
   $('rankList').innerHTML = tiers.map(([n, t, x]) => `<div class="li" style="${t > r.tier ? 'opacity:.4' : ''}">${emblem(t, 40)}<div style="flex:1"><b style="font-weight:500">${n}</b><div class="tiny faint">${x}</div></div>${t === r.tier ? '<span class="chip on" style="height:26px;font-size:12px;display:grid;place-items:center">Aquí estás</span>' : ''}</div>`).join('') +
     '<div class="small faint" style="margin-top:10px">Ganas XP cada vez que un caso sube de nivel en el repaso (máximo 5 por caso). Si fallas, el caso vuelve a empezar.</div>';
 }
 
 /* ---------- ajustes y sincronización ---------- */
-const APP_VERSION = 'v2 · 1 dic';
+const APP_VERSION = 'v3 · 1 dic';
 $('gear').onclick = () => {
   openSheet(`<div class="stack"><h2>Ajustes</h2>
     <div class="card soft stack" style="gap:10px"><h3>Sincronizar con tu coach</h3>
