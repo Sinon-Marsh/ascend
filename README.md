@@ -2,7 +2,7 @@
 
 Entrenador de CFOP 3x3 (F2L, OLL y PLL) para un alumno, con panel de coach.
 
-- **Ascend** (`/app/`): la app del alumno. Practica solo los casos que su coach le desbloqueó, elige su algoritmo entre las opciones de clase, repaso espaciado y rangos celestiales (Mortal → Cherubim → Seraphim → Immortal → Radiant).
+- **Ascend** (`/app/`): la app del alumno. Practica solo los casos que su coach le desbloqueó, elige su algoritmo entre las opciones de clase, repaso espaciado y rangos Iron → Bronze → Silver → Gold → Platinum → Diamond → Ascendant → Radiant, con emblemas celestiales.
 - **Génesis** (`/coach/`): el panel del coach. Desbloquea casos, escribe soluciones (cada una se verifica en un simulador antes de guardarse), deja notas y mensajes, y revisa las estadísticas del alumno.
 
 Las dos apps se instalan en el teléfono (PWA) y funcionan sin internet. Los datos viven en un repositorio privado aparte:
