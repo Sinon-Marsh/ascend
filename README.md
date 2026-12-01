@@ -2,7 +2,7 @@
 
 Entrenador de CFOP 3x3 (F2L, OLL y PLL) para un alumno, con panel de coach.
 
-- **Ascend** (`/`): la app del alumno. Practica solo los casos que su coach le desbloqueó, elige su algoritmo entre las opciones de clase, repaso espaciado y rangos celestiales (Mortal → Cherubim → Seraphim → Immortal → Radiant).
+- **Ascend** (`/app/`): la app del alumno. Practica solo los casos que su coach le desbloqueó, elige su algoritmo entre las opciones de clase, repaso espaciado y rangos celestiales (Mortal → Cherubim → Seraphim → Immortal → Radiant).
 - **Génesis** (`/coach/`): el panel del coach. Desbloquea casos, escribe soluciones (cada una se verifica en un simulador antes de guardarse), deja notas y mensajes, y revisa las estadísticas del alumno.
 
 Las dos apps se instalan en el teléfono (PWA) y funcionan sin internet. Los datos viven en un repositorio privado aparte:
@@ -16,7 +16,7 @@ Cada app escribe solo su archivo, así nunca se pisan cambios. El historial de G
 
 ## Para publicar una versión nueva
 
-Subir `APP_VERSION` en `index.html` y `coach/index.html`, y `VERSION` en `sw.js`. Todo archivo nuevo va en la lista `SHELL` de `sw.js`.
+Subir `APP_VERSION` en `app/index.html` y `coach/index.html`, y `VERSION` en `sw.js`. Todo archivo nuevo va en la lista `SHELL` de `sw.js`.
 
 ## Herramientas
 

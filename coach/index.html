@@ -148,7 +148,7 @@ function renderStu() {
   const recs = allRecs(), x = xp(), r = rankOf(x), d0 = today();
   const last = recs.length ? recs[recs.length - 1] : null;
   $('stuLast').textContent = last ? 'Última práctica: ' + (last.d === d0 ? 'hoy' : last.d === d0 - 1 ? 'ayer' : 'hace ' + (d0 - last.d) + ' días') : (gcfg.token ? 'Aún no ha practicado' : 'Configura la sincronización en Ajustes para ver sus datos');
-  $('stuRank').innerHTML = `${emblem(r.tier, 72)}<div style="flex:1"><div class="eyebrow">Rango</div><div style="font-size:22px;font-weight:600">${r.n}</div><div class="bar" style="margin:9px 0 6px"><i class="m" style="width:${Math.round(r.pct * 100)}%"></i></div><div class="small faint">${x} XP${r.next ? ' · faltan ' + r.toNext + ' para ' + r.next.n : ''}</div></div>`;
+  $('stuRank').innerHTML = `${emblem(r.tier, 72, r.sub)}<div style="flex:1"><div class="eyebrow">Rango</div><div style="font-size:22px;font-weight:600;color:${r.color}">${r.n}</div><div class="bar" style="margin:9px 0 6px"><i style="width:${Math.round(r.pct * 100)}%;background:${r.color}"></i></div><div class="small faint">${x} XP${r.next ? ' · faltan ' + r.toNext + ' para ' + r.next.n : ''}</div></div>`;
   const days = new Set(recs.map(r => r.d)), wk = recs.filter(r => r.d > d0 - 7), due = unlocked().filter(c => { const u = sU(c.id); return !u || u.due == null || u.due <= d0 }).length;
   $('stuKpis').innerHTML = `<div class="kpi"><b>🔥 ${streak([...days])}</b><span>Racha (días)</span></div><div class="kpi"><b>${wk.length}</b><span>Solves en 7 días</span></div><div class="kpi"><b>${due}</b><span>Pendientes hoy</span></div>`;
   const per = {}; recs.forEach(r => per[r.d] = (per[r.d] || 0) + 1); const mx = Math.max(1, ...Object.values(per));
@@ -247,7 +247,7 @@ $('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $(
 $('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
 /* ---------- AJUSTES / SYNC ---------- */
-const APP_VERSION = 'v4 · 1 dic';
+const APP_VERSION = 'v5 · 1 dic';
 function renderSet() { $('stuIn').value = CO.student || ''; $('ghRepo').value = gcfg.repo || ''; $('ghToken').value = gcfg.token ? '••••••••' : ''; $('appVer').textContent = APP_VERSION; $('syncState').textContent = syncTxt }
 $('stuSave').onclick = () => { CO.student = $('stuIn').value.trim(); CO.mt = Date.now(); saveCO(); toast('Guardado') };
 $('ghSave').onclick = () => {

@@ -3,7 +3,7 @@
   "short_name": "Génesis",
   "description": "Panel de coach de Ascend: desbloquea casos, escribe soluciones y revisa el progreso. By Sinon.",
   "lang": "es-MX",
-  "id": "./coach/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

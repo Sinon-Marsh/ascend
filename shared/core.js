@@ -46,32 +46,34 @@
   const status = (on, u) => !on ? 'locked' : (u && (u.lv || 0) >= MASTER) ? 'master' : (u && ((u.r && u.r.length) || u.lv)) ? 'learning' : 'new';
   const STATUS_TXT = { locked: 'Bloqueado', new: 'Nuevo', learning: 'Aprendiendo', master: 'Dominado' };
 
-  // ---------- rangos celestiales ----------
-  const RANKS = [
-    { n: 'Mortal', min: 0, tier: 0 }, { n: 'Cherubim I', min: 30, tier: 1 }, { n: 'Cherubim II', min: 60, tier: 1 }, { n: 'Cherubim III', min: 95, tier: 1 },
-    { n: 'Seraphim I', min: 135, tier: 2 }, { n: 'Seraphim II', min: 180, tier: 2 }, { n: 'Seraphim III', min: 230, tier: 2 },
-    { n: 'Immortal I', min: 290, tier: 3 }, { n: 'Immortal II', min: 350, tier: 3 }, { n: 'Immortal III', min: 420, tier: 3 },
-    { n: 'Radiant', min: 500, tier: 4 }
-  ];
+  // ---------- rangos ----------
+  // 8 rangos; del Iron al Ascendant con niveles I-III. Cada uno con su color (variables --t0…--t7 en ui.css).
+  const TIERS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant', 'Radiant'];
+  const MINS = [0, 8, 16, 26, 36, 48, 62, 78, 95, 114, 134, 155, 178, 202, 228, 256, 285, 316, 350, 386, 424, 470];
+  const RANKS = MINS.map((min, i) => { const tier = Math.min(Math.floor(i / 3), 7); return { n: tier === 7 ? 'Radiant' : TIERS[tier] + ' ' + ['I', 'II', 'III'][i % 3], min, tier, sub: tier === 7 ? 0 : i % 3 + 1 }; });
   const XP_MAX = 119 * (IV.length - 1);
+  const tierColor = t => `var(--t${t})`;
   function rankOf(xp) {
     let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1].min) i++;
     const cur = RANKS[i], next = RANKS[i + 1];
-    return { ...cur, i, next, pct: next ? (xp - cur.min) / (next.min - cur.min) : 1, toNext: next ? next.min - xp : 0 };
+    return { ...cur, i, color: tierColor(cur.tier), next, pct: next ? (xp - cur.min) / (next.min - cur.min) : 1, toNext: next ? next.min - xp : 0 };
   }
-  // emblemas: más alas/rayos según el rango
-  function emblem(tier, size = 64) {
-    const g = 'var(--accent)';
+  // emblemas celestiales: cada rango suma halo, alas, gema o rayos, en el color del rango
+  function emblem(tier, size = 64, sub = 0) {
+    const g = tierColor(tier);
     const wing = (dir, k) => `<path d="M${32 + dir * 9},${30 - k * 6} C${32 + dir * (20 + k * 5)},${22 - k * 9} ${32 + dir * (27 + k * 3)},${30 - k * 4} ${32 + dir * (29 + k * 2)},${36 - k * 2} C${32 + dir * 22},${33 - k * 3} ${32 + dir * 15},${34 - k * 3} ${32 + dir * 9},${36 - k * 4} Z" fill="${g}" opacity="${0.95 - k * 0.22}"/>`;
     let w = '';
-    const pairs = [0, 1, 2, 3, 3][tier];
+    const pairs = [0, 0, 1, 2, 3, 3, 3, 3][tier];
     for (let k = 0; k < pairs; k++) w += wing(-1, k) + wing(1, k);
     let rays = '';
-    if (tier === 4) for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; rays += `<line x1="${32 + Math.cos(t) * 23}" y1="${34 + Math.sin(t) * 23}" x2="${32 + Math.cos(t) * 30}" y2="${34 + Math.sin(t) * 30}" stroke="${g}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }
-    const halo = tier >= 1 ? `<ellipse cx="32" cy="13" rx="${8 + tier}" ry="2.6" fill="none" stroke="${g}" stroke-width="2.2"/>` : '';
-    // Immortal: doble halo (eternidad) y una gema dentro del rombo
-    const core = tier === 3 ? `<ellipse cx="32" cy="7.5" rx="7" ry="2" fill="none" stroke="${g}" stroke-width="1.6" opacity=".6"/><path d="M32 30 L36 37 L32 44 L28 37 Z" fill="${g}"/>` : '';
-    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="emblem">${rays}${w}<path d="M32 21 L42 38 L32 52 L22 38 Z" fill="none" stroke="${g}" stroke-width="2.4" stroke-linejoin="round"/>${core}${halo}</svg>`;
+    if (tier === 7) for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; rays += `<line x1="${32 + Math.cos(t) * 23}" y1="${34 + Math.sin(t) * 23}" x2="${32 + Math.cos(t) * 30}" y2="${34 + Math.sin(t) * 30}" stroke="${g}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }
+    const halo = tier >= 1 ? `<ellipse cx="32" cy="13" rx="${8 + Math.min(tier, 5)}" ry="2.6" fill="none" stroke="${g}" stroke-width="2.2"/>` : '';
+    const halo2 = tier >= 6 ? `<ellipse cx="32" cy="7.5" rx="7" ry="2" fill="none" stroke="${g}" stroke-width="1.6" opacity=".6"/>` : '';
+    const body = tier >= 1 ? `<path d="M32 21 L42 38 L32 52 L22 38 Z" fill="${g}" fill-opacity="${tier >= 5 ? .22 : .1}"/>` : '';
+    const gem = tier >= 5 ? `<path d="M32 30 L36 37 L32 44 L28 37 Z" fill="${g}"/>` : tier >= 3 ? `<path d="M22 38 H42" stroke="${g}" stroke-width="1.4" opacity=".7"/>` : '';
+    const up = tier === 6 ? `<path d="M27 58 L32 54 L37 58" fill="none" stroke="${g}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+    const pips = sub ? Array.from({ length: sub }, (_, k) => `<circle cx="${32 + (k - (sub - 1) / 2) * 6}" cy="${tier === 6 ? 62 : 58}" r="1.8" fill="${g}"/>`).join('') : '';
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="emblem">${rays}${w}${body}<path d="M32 21 L42 38 L32 52 L22 38 Z" fill="none" stroke="${g}" stroke-width="2.4" stroke-linejoin="round"/>${gem}${halo2}${halo}${up}${pips}</svg>`;
   }
 
   // ---------- estadísticas ----------
@@ -86,5 +88,5 @@
     const set = new Set(days); let d = today(); if (!set.has(d)) d--; let n = 0; while (set.has(d)) { n++; d--; } return n;
   }
 
-  root.Core = { $, esc, today, dayDate, fmtMs, gh, syncErr, IV, MASTER, grade, status, STATUS_TXT, RANKS, XP_MAX, rankOf, emblem, stats, streak };
+  root.Core = { $, esc, today, dayDate, fmtMs, gh, syncErr, IV, MASTER, grade, status, STATUS_TXT, RANKS, TIERS, XP_MAX, rankOf, emblem, tierColor, stats, streak };
 })(window);
