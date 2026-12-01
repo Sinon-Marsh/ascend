@@ -48,8 +48,8 @@
 
   // ---------- rangos celestiales ----------
   const RANKS = [
-    { n: 'Mortal', min: 0, tier: 0 }, { n: 'Cherub I', min: 30, tier: 1 }, { n: 'Cherub II', min: 60, tier: 1 }, { n: 'Cherub III', min: 95, tier: 1 },
-    { n: 'Seraph I', min: 135, tier: 2 }, { n: 'Seraph II', min: 180, tier: 2 }, { n: 'Seraph III', min: 230, tier: 2 },
+    { n: 'Mortal', min: 0, tier: 0 }, { n: 'Cherubim I', min: 30, tier: 1 }, { n: 'Cherubim II', min: 60, tier: 1 }, { n: 'Cherubim III', min: 95, tier: 1 },
+    { n: 'Seraphim I', min: 135, tier: 2 }, { n: 'Seraphim II', min: 180, tier: 2 }, { n: 'Seraphim III', min: 230, tier: 2 },
     { n: 'Immortal I', min: 290, tier: 3 }, { n: 'Immortal II', min: 350, tier: 3 }, { n: 'Immortal III', min: 420, tier: 3 },
     { n: 'Radiant', min: 500, tier: 4 }
   ];

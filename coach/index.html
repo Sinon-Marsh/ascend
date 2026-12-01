@@ -247,7 +247,7 @@ $('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $(
 $('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
 /* ---------- AJUSTES / SYNC ---------- */
-const APP_VERSION = 'v3 · 1 dic';
+const APP_VERSION = 'v4 · 1 dic';
 function renderSet() { $('stuIn').value = CO.student || ''; $('ghRepo').value = gcfg.repo || ''; $('ghToken').value = gcfg.token ? '••••••••' : ''; $('appVer').textContent = APP_VERSION; $('syncState').textContent = syncTxt }
 $('stuSave').onclick = () => { CO.student = $('stuIn').value.trim(); CO.mt = Date.now(); saveCO(); toast('Guardado') };
 $('ghSave').onclick = () => {
