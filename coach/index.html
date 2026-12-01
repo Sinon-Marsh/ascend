@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Génesis · Coach</title>
+<meta name="theme-color" content="#0B0B0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Génesis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../assets/genesis-32.png">
+<link rel="apple-touch-icon" href="../assets/genesis-180.png">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+:root{--accent:#E5484D;--accent-tx:#FFFFFF;--accent-soft:rgba(229,72,77,.12);--c-top:#E8C872}
+@media (prefers-color-scheme:light){:root:not(.dark){--accent:#CE2C31;--accent-soft:rgba(206,44,49,.10);--c-top:#E2B84F}}
+.app{max-width:980px}
+@media (min-width:860px){.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}}
+.bars{display:flex;align-items:flex-end;gap:5px;height:90px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--accent);min-height:2px}
+.bars span{font-size:10px;color:var(--tx3)}
+.optrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.optrow .alg{flex:1;font-size:14px}
+.optrow button{width:30px;height:30px;border-radius:9px;color:var(--tx2);border:1px solid var(--line)}
+.g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;font-size:12px;font-weight:600}
+.g.ok{background:rgba(95,211,154,.15);color:var(--ok)}.g.rec{background:rgba(122,167,255,.15);color:var(--info)}.g.flu{background:rgba(242,179,91,.15);color:var(--warn)}.g.err{background:rgba(240,113,120,.15);color:var(--bad)}
+.tile .cnt{position:absolute;top:5px;left:7px;font-size:10px;color:var(--tx3)}
+.ghead .btn{height:30px;font-size:12.5px;padding:0 10px}
+.pick .tile{opacity:.5}.pick .tile.sel{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <img src="../assets/genesis-192.png" alt="" width="34" height="34" style="border-radius:10px">
+      <div><b>Génesis</b><br><small>Panel de coach · by Sinon</small></div>
+    </div>
+    <div class="row"><span class="small faint" id="syncDot"></span>
+      <button class="icon-btn" id="syncBtn" aria-label="Sincronizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M21 4v5h-5M3 20v-5h5"/></svg></button></div>
+  </header>
+
+  <!-- ALUMNO -->
+  <section class="view on" id="v-stu"><div class="stack">
+    <div><div class="eyebrow">Tu alumno</div><h1 id="stuName">Alumno</h1><div class="small muted" id="stuLast"></div></div>
+    <div class="cols"><div class="stack">
+      <div class="card glow rankcard row" style="gap:16px" id="stuRank"></div>
+      <div class="kpis" id="stuKpis"></div>
+      <div class="card"><div class="row spread" style="margin-bottom:12px"><h3>Solves por día</h3><span class="small faint">últimos 14 días</span></div><div class="bars" id="stuBars"></div></div>
+      <div class="card" id="stuSets"></div>
+    </div><div class="stack">
+      <div class="card"><h3 style="margin-bottom:4px">Necesita atención</h3><div class="small faint" style="margin-bottom:6px">Muchos errores, lento o sin repasar</div><div class="list" id="stuAttn"></div></div>
+      <div class="card"><h3 style="margin-bottom:6px">Actividad reciente</h3><div class="list" id="stuRecent"></div></div>
+    </div></div>
+  </div></section>
+
+  <!-- CASOS -->
+  <section class="view" id="v-cases"><div class="stack">
+    <div class="seg" id="setSeg"><button data-set="F2L">F2L</button><button data-set="OLL">OLL</button><button data-set="PLL">PLL</button></div>
+    <div class="chips" id="filt"><button class="chip on" data-f="all">Todos</button><button class="chip" data-f="on">Desbloqueados</button><button class="chip" data-f="off">Bloqueados</button><button class="chip" data-f="noalg">Sin algoritmo</button></div>
+    <div class="groups" id="groups"></div>
+  </div></section>
+
+  <!-- MENSAJE -->
+  <section class="view" id="v-msg"><div class="stack">
+    <div><div class="eyebrow">Aparece en la pantalla «Hoy» de tu alumno</div><h1>Mensaje y tarea</h1></div>
+    <div class="field"><label>Título</label><input class="input" id="mTitle" placeholder="Tarea de esta semana"></div>
+    <div class="field"><label>Mensaje</label><textarea class="input" id="mText" rows="5" placeholder="Practica los casos nuevos 10 minutos diarios…"></textarea></div>
+    <div><div class="row spread" style="margin-bottom:8px"><label class="small muted" style="font-weight:500">Casos para enfocarse (toca para elegir)</label><span class="small faint" id="mCount"></span></div>
+      <div class="seg" id="mSeg" style="margin-bottom:10px"><button data-set="F2L">F2L</button><button data-set="OLL">OLL</button><button data-set="PLL" class="on">PLL</button></div>
+      <div class="tiles pick" id="mPick"></div></div>
+    <div class="row"><button class="btn primary" id="mSave">Guardar mensaje</button><button class="btn ghost" id="mClear">Borrar</button></div>
+  </div></section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="v-set"><div class="stack">
+    <h1>Ajustes</h1>
+    <div class="card stack" style="gap:10px"><h3>Alumno</h3><div class="field"><label>Apodo (aparece en su app)</label><input class="input" id="stuIn" placeholder="Apodo"></div><button class="btn sm" id="stuSave" style="align-self:flex-start">Guardar</button></div>
+    <div class="card stack" style="gap:10px"><h3>Sincronización</h3>
+      <div class="small muted">Usa un token fine-grained con permiso Contents: read/write solo en el repo de datos.</div>
+      <div class="field"><label>Repositorio de datos</label><input class="input mono" id="ghRepo" placeholder="usuario/ascend-data" autocapitalize="off"></div>
+      <div class="field"><label>Token</label><input class="input mono" id="ghToken" type="password" placeholder="github_pat_…"></div>
+      <div class="row"><button class="btn primary sm" id="ghSave">Guardar</button><button class="btn sm" id="ghForget">Olvidar token</button></div>
+      <div class="small muted" id="syncState"></div></div>
+    <div class="card row spread"><div><b style="font-weight:500">Versión</b><div class="small faint" id="appVer"></div></div><button class="btn sm" id="updBtn">Buscar actualización</button></div>
+    <div class="card small muted">La app de tu alumno está en <a href="../" style="color:var(--accent)">la raíz de este sitio</a>. Él solo necesita el repositorio y su propio token.</div>
+  </div></section>
+  <div class="sig">Génesis · by Sinon</div>
+</div>
+
+<nav class="nav"><div class="in">
+  <button data-v="stu" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Alumno</button>
+  <button data-v="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Casos</button>
+  <button data-v="msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Mensaje</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
+
+<script src="../shared/cube.js"></script>
+<script src="../shared/render.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$, esc, today, dayDate, fmtMs, gh: GH, syncErr, status, STATUS_TXT, rankOf, emblem, stats, streak} = Core;
+const SETS = ['F2L', 'OLL', 'PLL'];
+const CK = 'genesis.coach', PK = 'genesis.progress', GK = 'genesis.gh', UK = 'genesis.ui';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } };
+let CO = load(CK, null) || {v: 1, student: '', cases: {}, msg: null, mt: 0};
+let PR = load(PK, {u: {}, meta: {}});
+let gcfg = load(GK, {}), UI = load(UK, {set: 'PLL', f: 'all', mset: 'PLL'});
+let CASES = [], BY = {};
+const saveCO = () => { localStorage.setItem(CK, JSON.stringify(CO)); schedulePush() };
+const saveUI = () => localStorage.setItem(UK, JSON.stringify(UI));
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200) };
+const cc = id => CO.cases[id] || (CO.cases[id] = {on: false, o: [], note: '', lv0: 0, t: 0});
+const peek = id => CO.cases[id] || {on: false, o: []};
+const touch = id => { cc(id).t = Date.now(); saveCO() };
+const svg = c => Render.caseSvg(c);
+const sU = id => (PR.u || {})[id];
+const lvOf = id => (sU(id) ? sU(id).lv : peek(id).lv0) || 0;
+const st = id => status(peek(id).on, sU(id) || (peek(id).lv0 ? {lv: peek(id).lv0} : null));
+const unlocked = () => CASES.filter(c => peek(c.id).on);
+const xp = () => unlocked().reduce((a, c) => a + Math.min(lvOf(c.id), 5), 0);
+const allRecs = () => { const out = []; for (const [id, u] of Object.entries(PR.u || {})) for (const r of u.r || []) out.push({...r, id}); return out.sort((a, b) => (a.at || a.d * 864e5) - (b.at || b.d * 864e5)) };
+const GL = {ok: '✓', rec: '?', flu: '~', err: '✕'}, GT = {ok: 'Perfecto', rec: 'Tardó en reconocer', flu: 'Se trabó', err: 'Error'};
+
+function go(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  ({stu: renderStu, cases: renderCases, msg: renderMsg, set: renderSet})[v](); window.scrollTo(0, 0);
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function refresh() { const v = document.querySelector('.view.on').id.slice(2); if (v === 'stu') renderStu(); if (v === 'cases') renderCases() }
+
+/* ---------- ALUMNO ---------- */
+function setsHTML() {
+  return '<h3 style="margin-bottom:4px">Por método</h3>' + SETS.map(k => {
+    const all = CASES.filter(c => c.set === k), on = all.filter(c => peek(c.id).on), m = on.filter(c => st(c.id) === 'master').length;
+    return `<div style="display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:9px 0"><b style="font-size:14px">${k}</b><div><div class="bar"><i class="m" style="width:${m / all.length * 100}%"></i><i class="l" style="width:${(on.length - m) / all.length * 100}%"></i></div><div class="tiny faint" style="margin-top:5px">${m} dominados · ${on.length}/${all.length} desbloqueados</div></div><span class="small muted">${Math.round(m / all.length * 100)}%</span></div>`;
+  }).join('');
+}
+function renderStu() {
+  $('stuName').textContent = CO.student || 'Tu alumno';
+  const recs = allRecs(), x = xp(), r = rankOf(x), d0 = today();
+  const last = recs.length ? recs[recs.length - 1] : null;
+  $('stuLast').textContent = last ? 'Última práctica: ' + (last.d === d0 ? 'hoy' : last.d === d0 - 1 ? 'ayer' : 'hace ' + (d0 - last.d) + ' días') : (gcfg.token ? 'Aún no ha practicado' : 'Configura la sincronización en Ajustes para ver sus datos');
+  $('stuRank').innerHTML = `${emblem(r.tier, 72)}<div style="flex:1"><div class="eyebrow">Rango</div><div style="font-size:22px;font-weight:600">${r.n}</div><div class="bar" style="margin:9px 0 6px"><i class="m" style="width:${Math.round(r.pct * 100)}%"></i></div><div class="small faint">${x} XP${r.next ? ' · faltan ' + r.toNext + ' para ' + r.next.n : ''}</div></div>`;
+  const days = new Set(recs.map(r => r.d)), wk = recs.filter(r => r.d > d0 - 7), due = unlocked().filter(c => { const u = sU(c.id); return !u || u.due == null || u.due <= d0 }).length;
+  $('stuKpis').innerHTML = `<div class="kpi"><b>🔥 ${streak([...days])}</b><span>Racha (días)</span></div><div class="kpi"><b>${wk.length}</b><span>Solves en 7 días</span></div><div class="kpi"><b>${due}</b><span>Pendientes hoy</span></div>`;
+  const per = {}; recs.forEach(r => per[r.d] = (per[r.d] || 0) + 1); const mx = Math.max(1, ...Object.values(per));
+  let b = ''; for (let d = d0 - 13; d <= d0; d++) { const n = per[d] || 0; b += `<div title="${n}"><i style="height:${n / mx * 100}%;opacity:${n ? 1 : .25}"></i><span>${dayDate(d).getDate()}</span></div>` }
+  $('stuBars').innerHTML = b; $('stuSets').innerHTML = setsHTML();
+  const attn = unlocked().map(c => { const u = sU(c.id), s = stats(u), over = u && u.due != null ? d0 - u.due : 0; return {c, s, over, score: s.err * 3 + (over > 2 ? over / 7 : 0) + (s.n && s.err > .25 ? 1 : 0)} })
+    .filter(x => x.score > .4 && x.s.n).sort((a, b) => b.score - a.score).slice(0, 6);
+  $('stuAttn').innerHTML = attn.length ? attn.map(({c, s, over}) => `<button class="li" data-id="${c.id}" style="width:100%;text-align:left"><div class="im">${svg(c)}</div><div style="flex:1"><b style="font-weight:500">${esc(c.name)}</b><div class="tiny faint">${Math.round(s.err * 100)}% errores${over > 0 ? ' · ' + over + ' días sin repasar' : ''}</div></div><span class="mono small">${fmtMs(s.ao5)}</span></button>`).join('') : '<div class="empty">Todo en orden por ahora.</div>';
+  const rec = recs.slice(-15).reverse();
+  $('stuRecent').innerHTML = rec.length ? rec.map(r => { const c = BY[r.id]; if (!c) return ''; return `<div class="li"><div class="im" style="width:30px;height:30px">${svg(c)}</div><div style="flex:1"><b style="font-weight:500">${esc(c.name)}</b><div class="tiny faint">${r.d === d0 ? 'hoy' : dayDate(r.d).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'})}${r.pk ? ' · vio el algoritmo' : ''}</div></div><span class="mono small">${fmtMs(r.ms)}</span><span class="g ${r.g}" title="${GT[r.g]}">${GL[r.g]}</span></div>` }).join('') : '<div class="empty">Sin intentos todavía.</div>';
+}
+$('stuAttn').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCase(b.dataset.id) };
+
+/* ---------- CASOS ---------- */
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function renderCases() {
+  document.querySelectorAll('#setSeg button').forEach(b => b.classList.toggle('on', b.dataset.set === UI.set));
+  document.querySelectorAll('#filt .chip').forEach(b => b.classList.toggle('on', b.dataset.f === UI.f));
+  const f = UI.f, list = CASES.filter(c => c.set === UI.set && (f === 'all' || (f === 'on' ? peek(c.id).on : f === 'off' ? !peek(c.id).on : !(peek(c.id).o || []).length)));
+  const groups = []; for (const c of list) { let g = groups.find(g => g.n === c.group); if (!g) groups.push(g = {n: c.group, cs: []}); g.cs.push(c) }
+  $('groups').innerHTML = groups.length ? groups.map(g => { const allOn = g.cs.every(c => peek(c.id).on);
+    return `<div><div class="ghead"><h3>${esc(g.n)} <span class="small faint" style="font-weight:400">${g.cs.filter(c => peek(c.id).on).length}/${g.cs.length}</span></h3><button class="btn ghost" data-grp="${esc(g.n)}" data-on="${allOn ? 0 : 1}">${allOn ? 'Bloquear grupo' : 'Desbloquear grupo'}</button></div>
+    <div class="tiles">${g.cs.map(c => { const s = st(c.id), n = (peek(c.id).o || []).length; return `<button class="tile ${s === 'locked' ? 'locked' : ''}" data-id="${c.id}"><div class="im">${svg(c)}</div><span class="nm">${esc(c.n)}</span>${s === 'locked' ? LOCK : `<i class="dot ${s}"></i>`}<span class="cnt">${n ? n + ' alg' : ''}</span></button>` }).join('')}</div></div>` }).join('')
+    : '<div class="empty">No hay casos con este filtro.</div>';
+}
+$('setSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { UI.set = b.dataset.set; saveUI(); renderCases() } };
+$('filt').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { UI.f = b.dataset.f; saveUI(); renderCases() } };
+$('groups').onclick = e => {
+  const g = e.target.closest('[data-grp]');
+  if (g) { const on = g.dataset.on === '1', cs = CASES.filter(c => c.set === UI.set && c.group === g.dataset.grp); cs.forEach(c => { cc(c.id).on = on; cc(c.id).t = Date.now() }); saveCO(); renderCases(); toast((on ? 'Desbloqueados ' : 'Bloqueados ') + cs.length + ' casos'); return }
+  const b = e.target.closest('[data-id]'); if (b) openCase(b.dataset.id);
+};
+
+function openSheet(html) { $('sheetPanel').innerHTML = '<div class="grab"></div>' + html; $('sheet').hidden = false }
+function closeSheet() { $('sheet').hidden = true; refresh() }
+$('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) closeSheet() };
+
+function verify(c, a) {
+  try { Cube.parse(a) } catch (err) { return {ok: false, msg: err.message} }
+  const r = Cube.solves(Cube.caseOf(c.ref), a, c.set);
+  return r.ok ? {ok: true, msg: '✓ Resuelve el caso' + (r.pre || r.post ? ` (con ${[r.pre && 'AUF ' + r.pre + ' antes', r.post && r.post + ' al final'].filter(Boolean).join(' y ')})` : '')} : {ok: false, msg: '✕ No resuelve este caso (se prueba con cualquier U antes y después)'};
+}
+function openCase(id) {
+  const c = BY[id], k = peek(id), u = sU(id), s = stats(u), o = k.o || [];
+  const mine = u && u.ch, recs = ((u && u.r) || []).slice(-12).reverse();
+  openSheet(`<div class="stack">
+    <div class="row" style="gap:16px"><div style="width:104px;height:104px;flex:none">${svg(c)}</div>
+      <div style="flex:1"><div class="eyebrow">${c.set} · ${esc(c.group)}</div><h2 style="margin:4px 0">${esc(c.name)}</h2><div class="small muted">Probabilidad ${c.prob}</div></div></div>
+    <label class="switch card soft" style="padding:12px 14px"><span><b style="font-weight:500">Desbloqueado</b><br><span class="small faint">Tu alumno puede practicarlo</span></span><input type="checkbox" id="onT" ${k.on ? 'checked' : ''}></label>
+    <div><div class="eyebrow" style="margin-bottom:8px">Punto de partida</div>
+      <div class="seg" id="lvSeg"><button data-lv="0">Nuevo</button><button data-lv="2">Lo conoce</button><button data-lv="4">Ya lo domina</button></div>
+      <div class="tiny faint" style="margin-top:6px">${u ? 'Ya practicó este caso: el nivel lo lleva su repaso (nivel actual ' + (u.lv || 0) + ').' : 'Se aplica cuando lo practique por primera vez.'}</div></div>
+    <div><div class="eyebrow" style="margin-bottom:8px">Opciones que le das</div><div class="stack" style="gap:8px" id="optL">
+      ${o.map((a, i) => `<div class="optrow"><span class="alg">${esc(a)}</span>${a === mine ? '<span class="tiny" style="color:var(--accent)">★ su elección</span>' : ''}<button data-up="${i}" title="Subir" ${i ? '' : 'disabled style="opacity:.3"'}>↑</button><button data-del="${i}" title="Quitar">✕</button></div>`).join('') || '<div class="small faint">Todavía no hay opciones.</div>'}</div></div>
+    <div class="field"><label>Agregar opción</label><input class="input mono" id="newAlg" placeholder="R U R' U' …" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="newV"></div>
+      <div class="row wrap"><button class="btn primary sm" id="addAlg" disabled>Agregar</button><button class="btn sm ghost" id="addRef" title="${esc(c.ref)}">Usar la de referencia</button></div>
+      <div class="tiny faint">Referencia: <span class="mono">${esc(c.ref)}</span></div></div>
+    <div class="field"><label>Nota para tu alumno</label><textarea class="input" id="note" rows="2" placeholder="Tip para reconocerlo, dedo que usa…">${esc(k.note || '')}</textarea></div>
+    <div class="card soft stack" style="gap:10px"><h3>Cómo le va</h3>
+      <div class="small muted">${u ? `Estado: <b>${STATUS_TXT[st(id)]}</b> · nivel ${u.lv || 0} · próximo repaso ${u.due == null ? '—' : u.due <= today() ? 'hoy' : dayDate(u.due).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'})}` : 'Aún no lo practica.'}</div>
+      ${u && u.ca ? `<div class="small">Su propio algoritmo: <span class="mono">${esc(u.ca)}</span></div>` : ''}
+      ${mine ? `<div class="small">Usa: <span class="mono">${esc(mine)}</span></div>` : ''}
+      <div class="kpis"><div class="kpi"><b>${fmtMs(s.ao5)}</b><span>Prom. 5</span></div><div class="kpi"><b>${fmtMs(s.best)}</b><span>Mejor</span></div><div class="kpi"><b>${Math.round(s.err * 100)}%</b><span>Errores</span></div></div>
+      ${recs.length ? `<div class="row wrap" style="gap:6px">${recs.map(r => `<span class="g ${r.g}" title="${GT[r.g]} · ${fmtMs(r.ms)}">${GL[r.g]}</span>`).join('')}</div>` : ''}</div>
+    <button class="btn" data-close>Listo</button></div>`);
+  document.querySelectorAll('#lvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.lv === (k.lv0 || 0)));
+  $('onT').onchange = e => { cc(id).on = e.target.checked; touch(id) };
+  $('lvSeg').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; cc(id).lv0 = +b.dataset.lv; touch(id); openCase(id) };
+  $('optL').onclick = e => {
+    const up = e.target.closest('[data-up]'), del = e.target.closest('[data-del]'), arr = cc(id).o;
+    if (up && +up.dataset.up > 0) { const i = +up.dataset.up; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; touch(id); openCase(id) }
+    if (del) { arr.splice(+del.dataset.del, 1); touch(id); openCase(id) }
+  };
+  let ok = '';
+  $('newAlg').oninput = e => { const a = e.target.value.trim().replace(/\s+/g, ' '); ok = ''; $('addAlg').disabled = true; if (!a) { $('newV').textContent = ''; return } const v = verify(c, a); $('newV').className = 'verdict ' + (v.ok ? 'ok' : 'bad'); $('newV').textContent = v.msg; if (v.ok) { ok = a; $('addAlg').disabled = false } };
+  const add = a => { const arr = cc(id).o; if (arr.includes(a)) return toast('Esa opción ya está'); arr.push(a); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Opción agregada') };
+  $('addAlg').onclick = () => ok && add(ok);
+  $('addRef').onclick = () => add(c.ref);
+  $('note').onchange = e => { cc(id).note = e.target.value.trim(); touch(id) };
+}
+
+/* ---------- MENSAJE ---------- */
+let mFocus = [];
+function renderMsg() {
+  const m = CO.msg || {}; $('mTitle').value = m.title || ''; $('mText').value = m.text || ''; mFocus = (m.focus || []).slice(); drawPick();
+}
+function drawPick() {
+  document.querySelectorAll('#mSeg button').forEach(b => b.classList.toggle('on', b.dataset.set === UI.mset));
+  const cs = CASES.filter(c => c.set === UI.mset && peek(c.id).on);
+  $('mPick').innerHTML = cs.length ? cs.map(c => `<button class="tile ${mFocus.includes(c.id) ? 'sel' : ''}" data-id="${c.id}"><div class="im">${svg(c)}</div><span class="nm">${esc(c.n)}</span></button>`).join('') : '<div class="empty" style="grid-column:1/-1">Desbloquea casos de ' + UI.mset + ' para elegirlos aquí.</div>';
+  $('mCount').textContent = mFocus.length ? mFocus.length + ' elegidos' : '';
+}
+$('mSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { UI.mset = b.dataset.set; saveUI(); drawPick() } };
+$('mPick').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; const i = mFocus.indexOf(b.dataset.id); if (i < 0) mFocus.push(b.dataset.id); else mFocus.splice(i, 1); drawPick() };
+$('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $('mText').value.trim(), focus: mFocus, at: Date.now()}; saveCO(); toast('Mensaje guardado') };
+$('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; saveCO(); renderMsg(); toast('Mensaje borrado') };
+
+/* ---------- AJUSTES / SYNC ---------- */
+const APP_VERSION = 'v1 · 30 nov';
+function renderSet() { $('stuIn').value = CO.student || ''; $('ghRepo').value = gcfg.repo || ''; $('ghToken').value = gcfg.token ? '••••••••' : ''; $('appVer').textContent = APP_VERSION; $('syncState').textContent = syncTxt }
+$('stuSave').onclick = () => { CO.student = $('stuIn').value.trim(); CO.mt = Date.now(); saveCO(); toast('Guardado') };
+$('ghSave').onclick = () => {
+  const repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), tk = $('ghToken').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return syncMsg('Escribe el repositorio como usuario/nombre.');
+  gcfg.repo = repo; if (tk && !/^•+$/.test(tk)) gcfg.token = tk; if (!gcfg.token) return syncMsg('Falta el token.');
+  localStorage.setItem(GK, JSON.stringify(gcfg)); $('ghToken').value = '••••••••'; sync();
+};
+$('ghForget').onclick = () => { delete gcfg.token; localStorage.setItem(GK, JSON.stringify(gcfg)); $('ghToken').value = ''; syncMsg('Token borrado de este dispositivo.') };
+$('syncBtn').onclick = () => sync();
+let syncTxt = 'Sin configurar.';
+function syncMsg(t) { syncTxt = t; $('syncState').textContent = t; $('syncDot').textContent = /^Sincronizado/.test(t) ? '● en línea' : /^Sincronizando/.test(t) ? '…' : '' }
+let pushT = null, syncing = false, dirty = false;
+function schedulePush() { dirty = true; if (!gcfg.token) return; clearTimeout(pushT); pushT = setTimeout(sync, 2500) }
+function mergeCoach(R) {
+  let ch = false;
+  for (const [id, r] of Object.entries(R.cases || {})) { const l = CO.cases[id]; if (!l || (r.t || 0) > (l.t || 0)) { CO.cases[id] = r; ch = true } }
+  if (R.msg && (!CO.msg || (R.msg.at || 0) > (CO.msg.at || 0))) { CO.msg = R.msg; ch = true }
+  if ((R.mt || 0) > (CO.mt || 0)) { CO.student = R.student; CO.mt = R.mt; ch = true }
+  return ch;
+}
+async function sync() {
+  if (!gcfg.token || !gcfg.repo) return syncMsg('Sin configurar: agrega el repositorio y tu token.');
+  if (syncing) return; syncing = true; clearTimeout(pushT); syncMsg('Sincronizando…');
+  const api = GH(gcfg);
+  try {
+    for (let i = 0; i < 3; i++) {
+      const f = await api.get('coach.json'); if (f.data) mergeCoach(f.data); localStorage.setItem(CK, JSON.stringify(CO));
+      const out = {v: 1, student: CO.student, mt: CO.mt || 0, msg: CO.msg, cases: CO.cases};
+      if (f.data && JSON.stringify(f.data) === JSON.stringify(out)) break;
+      try { await api.put('coach.json', out, f.sha, 'Génesis: ' + new Date().toISOString()); break } catch (e) { if (e.conflict && i < 2) continue; throw e }
+    }
+    dirty = false;
+    const p = await api.get('progress.json'); if (p.data) { PR = p.data; localStorage.setItem(PK, JSON.stringify(PR)) }
+    syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}));
+    if ($('sheet').hidden) refresh();
+  } catch (e) { syncMsg(syncErr(e)) }
+  syncing = false;
+}
+window.addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (dirty) sync() });
+window.addEventListener('beforeunload', e => { if (dirty && gcfg.token) { sync(); e.preventDefault() } });
+
+let REG = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {updateViaCache: 'none'}).then(r => { REG = r; r.update().catch(() => {}) }).catch(() => {});
+async function hardRefresh() { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))) } catch (_) {} location.replace(location.pathname + '?u=' + Date.now()) }
+$('updBtn').onclick = async () => {
+  const b = $('updBtn'), say = t => b.textContent = t, curV = parseInt(APP_VERSION.slice(1)); b.disabled = true; say('Buscando…');
+  try { if (REG) { await REG.update(); if (REG.installing || REG.waiting) { say('Descargando…'); setTimeout(hardRefresh, 5000); return } }
+    const t = await (await fetch('../sw.js?u=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/ascend-v(\d+)/), live = m ? +m[1] : 0;
+    if (live > curV) { say('Instalando v' + live + '…'); setTimeout(hardRefresh, 400); return } say(live ? 'Ya tienes la última (v' + curV + ')' : 'No pude revisar, ¿hay internet?') }
+  catch (_) { say('No pude revisar, ¿hay internet?') }
+  setTimeout(() => { say('Buscar actualización'); b.disabled = false }, 2600);
+};
+
+fetch('../data/cases.json').then(r => r.json()).then(d => { CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c])); renderStu(); sync() });
+}
+</script>
+</body>
+</html>

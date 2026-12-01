@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ascend</title>
+<meta name="theme-color" content="#0B0B0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ascend">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/ascend-32.png">
+<link rel="apple-touch-icon" href="assets/ascend-180.png">
+<link rel="stylesheet" href="shared/ui.css">
+<style>
+/* drill */
+.scr{font-size:clamp(19px,5.4vw,26px);line-height:1.45;text-align:center;word-spacing:0;letter-spacing:-.02em;padding:4px 6px;min-height:76px;display:flex;align-items:center;justify-content:center}
+.pad{position:relative;border-radius:26px;border:1px solid var(--line);background:var(--card);min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .15s,border-color .15s}
+.pad .time{font-family:Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:clamp(56px,18vw,84px);font-weight:500;letter-spacing:-.04em;line-height:1}
+.pad .hint{font-size:13px;color:var(--tx3)}
+.pad .cimgw{width:96px;height:96px}
+.pad.arm{background:color-mix(in srgb,var(--bad) 14%,var(--card));border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.pad.ready{background:color-mix(in srgb,var(--ok) 14%,var(--card));border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+.pad.run{background:var(--bg);border-color:var(--bg)}
+.pad.run .cimgw,.pad.run .casehd{visibility:hidden}
+body.running .nav,body.running .hideRun{visibility:hidden}
+.casehd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grades button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--tx2)}
+.grades button b{font-size:21px;line-height:1}
+.grades button:active{transform:scale(.95)}
+.grades .g-ok b{color:var(--ok)}.grades .g-rec b{color:var(--info)}.grades .g-flu b{color:var(--warn)}.grades .g-err b{color:var(--bad)}
+.algbox{background:var(--card2);border-radius:14px;padding:12px 14px;text-align:center}
+/* hoy */
+.hello{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.rankcard{display:flex;align-items:center;gap:16px}
+.rankcard .emblem{flex:none}
+.big-cta{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:18px;border-radius:22px;background:var(--accent);color:var(--accent-tx)}
+.big-cta b{font-size:19px;letter-spacing:-.02em;display:block}
+.big-cta span{opacity:.75;font-size:13.5px}
+.big-cta .arrow{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.12);display:grid;place-items:center;font-size:20px}
+.msg{white-space:pre-wrap}
+.focus{display:flex;gap:8px;flex-wrap:wrap}
+.focus .f{width:58px;text-align:center;font-size:11px;color:var(--tx2)}
+.setrow{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:9px 0}
+.setrow b{font-size:14px}
+.flame{font-size:22px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <img src="assets/ascend-192.png" alt="" width="34" height="34" style="border-radius:10px">
+      <div><b>Ascend</b><br><small>by Sinon</small></div>
+    </div>
+    <div class="row">
+      <span class="small faint" id="syncDot"></span>
+      <button class="icon-btn" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+  </header>
+
+  <!-- HOY -->
+  <section class="view on" id="v-home"><div class="stack">
+    <div><div class="eyebrow" id="dateTxt"></div><div class="hello" id="hello">Hola</div></div>
+    <div class="card glow rankcard" id="rankCard"></div>
+    <button class="big-cta" id="ctaToday"><div><b id="ctaTitle">Repaso de hoy</b><span id="ctaSub"></span></div><div class="arrow">→</div></button>
+    <div class="card" id="msgCard" hidden>
+      <div class="eyebrow" style="margin-bottom:8px">Mensaje de tu coach</div>
+      <h3 id="msgTitle" style="margin-bottom:6px"></h3>
+      <div class="msg muted" id="msgText"></div>
+      <div class="focus" id="msgFocus" style="margin-top:12px"></div>
+      <button class="btn sm" id="msgPlay" style="margin-top:12px" hidden>Practicar estos casos</button>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="eyebrow">Racha</div><div class="row" style="margin-top:6px"><span class="flame">🔥</span><b style="font-size:26px" id="streakN">0</b><span class="muted small">días</span></div></div>
+      <div class="card"><div class="eyebrow">Hoy</div><div class="row" style="margin-top:6px"><b style="font-size:26px" id="todayN">0</b><span class="muted small">solves</span></div></div>
+    </div>
+    <div class="card" id="homeSets"></div>
+  </div></section>
+
+  <!-- PRACTICAR -->
+  <section class="view" id="v-drill"><div class="stack">
+    <div class="chips hideRun" id="srcChips"></div>
+    <div class="scr mono hideRun" id="scr">—</div>
+    <div class="pad" id="pad">
+      <div class="casehd"><span id="caseName"></span><span class="faint" id="caseLv"></span></div>
+      <div class="cimgw" id="caseImg"></div>
+      <div class="time" id="time">0.00</div>
+      <div class="hint" id="hint">Mantén presionado y suelta para empezar</div>
+    </div>
+    <div class="grades hideRun" id="grades" hidden>
+      <button class="g-ok" data-g="ok"><b>✓</b>Perfecto</button>
+      <button class="g-rec" data-g="rec"><b>?</b>Tardé en verlo</button>
+      <button class="g-flu" data-g="flu"><b>~</b>Me trabé</button>
+      <button class="g-err" data-g="err"><b>✕</b>Me equivoqué</button>
+    </div>
+    <div class="algbox hideRun" id="algBox" hidden><div class="eyebrow" style="margin-bottom:6px">Tu algoritmo</div><div class="alg" id="algTxt"></div></div>
+    <div class="row hideRun" style="justify-content:center">
+      <button class="btn sm ghost" id="peek">Ver algoritmo</button>
+      <button class="btn sm ghost" id="again">Repetir caso</button>
+      <button class="btn sm ghost" id="skip">Siguiente</button>
+    </div>
+    <div class="empty" id="drillEmpty" hidden></div>
+  </div></section>
+
+  <!-- CASOS -->
+  <section class="view" id="v-cases"><div class="stack">
+    <div class="seg" id="setSeg"><button data-set="F2L">F2L</button><button data-set="OLL">OLL</button><button data-set="PLL">PLL</button></div>
+    <label class="switch card soft" style="padding:12px 14px"><span><b style="font-weight:500">Ocultar los que no me sé</b><br><span class="small faint">Los casos que tu coach aún no te enseña</span></span><input type="checkbox" id="hideLocked"></label>
+    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot new" style="position:static;width:8px;height:8px;border-radius:50%;display:inline-block"></i>Nuevo</span><span class="row" style="gap:6px"><i class="dot learning" style="position:static;width:8px;height:8px;border-radius:50%;display:inline-block"></i>Aprendiendo</span><span class="row" style="gap:6px"><i class="dot master" style="position:static;width:8px;height:8px;border-radius:50%;display:inline-block"></i>Dominado</span></div>
+    <div class="groups" id="groups"></div>
+  </div></section>
+
+  <!-- PROGRESO -->
+  <section class="view" id="v-prog"><div class="stack">
+    <div class="card glow" id="rankBig"></div>
+    <div class="card"><div class="row spread" style="margin-bottom:12px"><h3>Últimas 8 semanas</h3><span class="small faint" id="heatTot"></span></div><div class="heat" id="heat"></div></div>
+    <div class="card" id="progSets"></div>
+    <div class="card"><h3 style="margin-bottom:6px">Tus mejores tiempos</h3><div class="list" id="bestList"></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Los rangos</h3><div class="list" id="rankList"></div></div>
+  </div></section>
+  <div class="sig">Ascend · by Sinon</div>
+</div>
+
+<nav class="nav"><div class="in">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.4-.7z"/></svg>Hoy</button>
+  <button data-v="drill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>Practicar</button>
+  <button data-v="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Casos</button>
+  <button data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Progreso</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
+
+<script src="shared/cube.js"></script>
+<script src="shared/render.js"></script>
+<script src="shared/core.js"></script>
+<script>
+{
+const {$, esc, today, dayDate, fmtMs, gh: GH, syncErr, MASTER, grade, status, STATUS_TXT, RANKS, rankOf, emblem, stats, streak} = Core;
+const SETS = ['F2L', 'OLL', 'PLL'];
+const SET_TXT = {F2L: 'Primeras dos capas', OLL: 'Orientar la última capa', PLL: 'Permutar la última capa'};
+const KEY = 'ascend.v1', CKEY = 'ascend.coach', GKEY = 'ascend.gh';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } };
+let S = load(KEY, null) || {u: {}, meta: {mt: 0, hide: false, src: 'today', set: 'PLL', sel: []}};
+S.meta = Object.assign({hide: false, src: 'today', set: 'PLL', sel: [], mt: 0}, S.meta || {});
+let CO = load(CKEY, {cases: {}, msg: null, student: ''});
+let gcfg = load(GKEY, {});
+let CASES = [], BY = {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const setMeta = (k, v) => { S.meta[k] = v; S.meta.mt = Date.now(); save(); schedulePush() };
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200) };
+
+/* ---------- datos ---------- */
+const cc = id => (CO.cases || {})[id] || null;
+const isOn = id => !!(cc(id) && cc(id).on);
+const opts = id => (cc(id) && cc(id).o) || [];
+function U(id, create) {
+  let u = S.u[id];
+  if (!u && create) { const l0 = (cc(id) && cc(id).lv0) || 0; u = S.u[id] = {lv: l0, due: today(), r: [], t: Date.now()} }
+  return u;
+}
+function chosen(id) { const u = S.u[id], o = opts(id); if (u && u.ch && (o.includes(u.ch) || u.ch === u.ca)) return u.ch; return o[0] || (u && u.ca) || ''; }
+const unlocked = () => CASES.filter(c => isOn(c.id));
+const st = id => status(isOn(id), S.u[id] || (cc(id) && cc(id).lv0 ? {lv: cc(id).lv0} : null));
+const lvOf = id => (S.u[id] ? S.u[id].lv : (cc(id) && cc(id).lv0)) || 0;
+const xp = () => unlocked().reduce((a, c) => a + Math.min(lvOf(c.id), 5), 0);
+const dueToday = () => unlocked().filter(c => { const u = S.u[c.id]; return !u || u.due == null || u.due <= today() });
+const allDays = () => { const s = new Set(); for (const u of Object.values(S.u)) for (const r of u.r || []) s.add(r.d); return [...s] };
+const solvesOn = d => Object.values(S.u).reduce((a, u) => a + (u.r || []).filter(r => r.d === d).length, 0);
+const svg = c => Render.caseSvg(c);
+
+/* ---------- navegación ---------- */
+function go(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'home') renderHome(); if (v === 'cases') renderCases(); if (v === 'prog') renderProg(); if (v === 'drill') { renderSrc(); if (!cur) next() }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+
+/* ---------- HOY ---------- */
+function rankHTML(big) {
+  const x = xp(), r = rankOf(x);
+  return `${emblem(r.tier, big ? 84 : 64)}<div style="flex:1;min-width:0"><div class="eyebrow">Tu rango</div><div style="font-size:${big ? 26 : 21}px;font-weight:600;letter-spacing:-.02em">${r.n}</div>
+  <div class="bar" style="margin:9px 0 6px"><i class="m" style="width:${Math.round(r.pct * 100)}%"></i></div>
+  <div class="small faint">${r.next ? `${x} XP · faltan ${r.toNext} para ${r.next.n}` : `${x} XP · rango máximo`}</div></div>`;
+}
+function setsHTML() {
+  return SETS.map(k => {
+    const all = CASES.filter(c => c.set === k), on = all.filter(c => isOn(c.id)), m = on.filter(c => st(c.id) === 'master').length, l = on.length - m;
+    return `<div class="setrow"><b>${k}</b><div><div class="bar"><i class="m" style="width:${m / all.length * 100}%"></i><i class="l" style="width:${l / all.length * 100}%"></i></div>
+    <div class="tiny faint" style="margin-top:5px">${m} dominados · ${on.length} de ${all.length} desbloqueados</div></div><span class="small muted">${Math.round(m / all.length * 100)}%</span></div>`;
+  }).join('');
+}
+function renderHome() {
+  const name = CO.student || '';
+  const h = new Date().getHours();
+  $('hello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + (name ? ', ' + name : '');
+  $('dateTxt').textContent = new Date().toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
+  $('rankCard').innerHTML = rankHTML(false);
+  const due = dueToday().length, n = unlocked().length;
+  $('ctaTitle').textContent = !n ? 'Aún no hay casos' : due ? 'Repaso de hoy' : '¡Listo por hoy!';
+  $('ctaSub').textContent = !n ? 'Tu coach te desbloqueará casos en clase' : due ? `${due} caso${due > 1 ? 's' : ''} por repasar` : 'Puedes seguir practicando lo que quieras';
+  $('streakN').textContent = streak(allDays()); $('todayN').textContent = solvesOn(today());
+  const m = CO.msg; $('msgCard').hidden = !(m && (m.text || m.title));
+  if (m) {
+    $('msgTitle').textContent = m.title || ''; $('msgText').textContent = m.text || '';
+    const fs = (m.focus || []).map(id => BY[id]).filter(Boolean);
+    $('msgFocus').innerHTML = fs.map(c => `<div class="f"><div style="width:58px;height:58px">${svg(c)}</div>${esc(c.n)}</div>`).join('');
+    $('msgPlay').hidden = !fs.length;
+  }
+  $('homeSets').innerHTML = setsHTML();
+}
+$('ctaToday').onclick = () => { if (!unlocked().length) return; setSrc(dueToday().length ? 'today' : 'all'); go('drill') };
+$('msgPlay').onclick = () => { setSrc('focus'); go('drill') };
+
+/* ---------- PRACTICAR ---------- */
+const SRC = [['today', 'Repaso de hoy'], ['all', 'Todos los míos'], ['F2L', 'F2L'], ['OLL', 'OLL'], ['PLL', 'PLL'], ['sel', 'Mi selección'], ['focus', 'Del coach']];
+function pool(src = S.meta.src) {
+  const on = unlocked();
+  if (src === 'today') return dueToday();
+  if (src === 'all') return on;
+  if (SETS.includes(src)) return on.filter(c => c.set === src);
+  if (src === 'sel') return on.filter(c => S.meta.sel.includes(c.id));
+  if (src === 'focus') return on.filter(c => ((CO.msg && CO.msg.focus) || []).includes(c.id));
+  if (src === 'one' && one) return [BY[one]];
+  return on;
+}
+let one = null;
+function setSrc(s) { if (s !== 'one') one = null; if (S.meta.src !== s) setMeta('src', s); cur = null; next(); renderSrc() }
+function renderSrc() {
+  const list = SRC.filter(([k]) => k !== 'focus' || ((CO.msg && CO.msg.focus) || []).length).concat(one ? [['one', BY[one].name]] : []);
+  $('srcChips').innerHTML = list.map(([k, t]) => `<button class="chip ${S.meta.src === k ? 'on' : ''}" data-src="${k}">${esc(t)}${k === 'today' ? ` · ${dueToday().length}` : k === 'sel' ? ` · ${pool('sel').length}` : ''}</button>`).join('');
+}
+$('srcChips').onclick = e => { const b = e.target.closest('[data-src]'); if (b) setSrc(b.dataset.src) };
+
+let cur = null, scr = '', peeked = false, lastId = null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function next(sameCase) {
+  const p = pool();
+  $('drillEmpty').hidden = !!p.length || !!sameCase; $('pad').hidden = !p.length && !sameCase; $('scr').hidden = !p.length && !sameCase;
+  document.querySelectorAll('#v-drill .row').forEach(r => r.hidden = !p.length && !sameCase);
+  if (!p.length && !sameCase) {
+    cur = null; $('grades').hidden = true; $('algBox').hidden = true;
+    $('drillEmpty').innerHTML = S.meta.src === 'today' && unlocked().length ? '<b style="font-size:18px;color:var(--tx)">¡Terminaste el repaso de hoy! ✨</b><br><br>Si quieres seguir, elige «Todos los míos».' : S.meta.src === 'sel' ? 'Tu selección está vacía. En «Casos», abre un caso y agrégalo a tu selección.' : 'Todavía no tienes casos aquí. Tu coach te los desbloquea en clase.';
+    return;
+  }
+  if (!sameCase) {
+    let c;
+    if (S.meta.src === 'today') { const s = p.slice().sort((a, b) => ((S.u[a.id] || {}).due ?? -1) - ((S.u[b.id] || {}).due ?? -1)); const lo = s.filter(x => x.id !== lastId); c = (lo.length ? lo : s)[0] }
+    else { const lo = p.filter(x => x.id !== lastId); c = pick(lo.length ? lo : p) }
+    cur = c;
+  }
+  lastId = cur.id; peeked = false;
+  const mine = chosen(cur.id), cands = [cur.ref, ...opts(cur.id)].filter(a => a && a !== mine);
+  const prefix = cur.set === 'F2L' ? pick(CASES.filter(c => c.set === 'OLL')).ref : cur.set === 'OLL' ? pick(CASES.filter(c => c.set === 'PLL')).ref : null;
+  scr = Render.scramble(pick(cands.length ? cands : [cur.ref]), prefix, cur.ref, cur.set);
+  $('scr').textContent = scr; $('caseImg').innerHTML = svg(cur);
+  $('caseName').textContent = cur.name; $('caseLv').textContent = '· ' + STATUS_TXT[st(cur.id)];
+  $('algBox').hidden = true; $('grades').hidden = true; $('time').textContent = '0.00'; $('hint').textContent = 'Mantén presionado y suelta para empezar';
+  $('peek').textContent = 'Ver algoritmo';
+}
+$('peek').onclick = () => { if (!cur) return; peeked = true; const a = chosen(cur.id); $('algTxt').textContent = a || 'Tu coach aún no agrega un algoritmo para este caso'; $('algBox').hidden = false; $('peek').textContent = 'Visto · no cuenta para tu nivel' };
+$('again').onclick = () => cur && next(true);
+$('skip').onclick = () => next();
+
+/* timer: mantener → soltar arranca; tocar detiene */
+let tState = 'idle', armT = null, t0 = 0, raf = 0, lastMs = 0;
+const pad = $('pad');
+function setPad(cls) { pad.className = 'pad ' + cls; document.body.classList.toggle('running', cls === 'run') }
+function down() {
+  if (!cur) return;
+  if (tState === 'run') { stop(); return }
+  if (tState === 'idle' || tState === 'done') { tState = 'arm'; setPad('arm'); armT = setTimeout(() => { tState = 'ready'; setPad('ready'); $('time').textContent = '0.00' }, 300) }
+}
+function up() {
+  if (tState === 'arm') { clearTimeout(armT); tState = $('grades').hidden ? 'idle' : 'done'; setPad('') }
+  else if (tState === 'ready') { tState = 'run'; setPad('run'); t0 = performance.now(); $('grades').hidden = true; $('hint').textContent = 'Toca para detener'; tick() }
+}
+function tick() { $('time').textContent = fmtMs(performance.now() - t0); raf = requestAnimationFrame(tick) }
+function stop() {
+  cancelAnimationFrame(raf); lastMs = Math.round(performance.now() - t0); tState = 'done'; setPad('');
+  $('time').textContent = fmtMs(lastMs); $('hint').textContent = peeked ? 'Viste el algoritmo: este intento no cambia tu nivel' : '¿Cómo te salió?'; $('grades').hidden = false;
+}
+pad.addEventListener('pointerdown', e => { e.preventDefault(); down() });
+pad.addEventListener('pointerup', e => { e.preventDefault(); up() });
+pad.addEventListener('pointercancel', () => up());
+pad.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => { if (e.code === 'Space' && $('v-drill').classList.contains('on') && !e.repeat) { e.preventDefault(); down() } });
+document.addEventListener('keyup', e => { if (e.code === 'Space' && $('v-drill').classList.contains('on')) { e.preventDefault(); up() } });
+$('grades').onclick = e => {
+  const b = e.target.closest('[data-g]'); if (!b || !cur) return;
+  const u = U(cur.id, true), before = st(cur.id), rankBefore = rankOf(xp()).n;
+  grade(u, b.dataset.g, peeked);
+  u.r = (u.r || []).concat({d: today(), ms: lastMs, g: b.dataset.g, pk: peeked ? 1 : 0, at: Date.now()}).slice(-60); u.t = Date.now();
+  save(); schedulePush();
+  const after = st(cur.id), rankAfter = rankOf(xp()).n;
+  if (rankAfter !== rankBefore && RANKS.findIndex(r => r.n === rankAfter) > RANKS.findIndex(r => r.n === rankBefore)) toast('¡Ascendiste a ' + rankAfter + '! 😇');
+  else if (after === 'master' && before !== 'master') toast('¡Dominaste ' + cur.name + '! ✨');
+  tState = 'idle'; renderSrc(); next();
+};
+
+/* ---------- CASOS ---------- */
+function renderCases() {
+  const set = S.meta.set; document.querySelectorAll('#setSeg button').forEach(b => b.classList.toggle('on', b.dataset.set === set));
+  $('hideLocked').checked = !!S.meta.hide;
+  const list = CASES.filter(c => c.set === set && (!S.meta.hide || isOn(c.id)));
+  const groups = []; for (const c of list) { let g = groups.find(g => g.n === c.group); if (!g) groups.push(g = {n: c.group, cs: []}); g.cs.push(c) }
+  $('groups').innerHTML = groups.length ? groups.map(g => `<div><div class="ghead"><h3>${esc(g.n)}</h3><span class="small faint">${g.cs.filter(c => isOn(c.id)).length}/${g.cs.length}</span></div><div class="tiles">${g.cs.map(tile).join('')}</div></div>`).join('')
+    : `<div class="empty">Aún no tienes casos de ${set}. Tu coach te los desbloquea en clase 🔒</div>`;
+}
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function tile(c) { const s = st(c.id); return `<button class="tile ${s === 'locked' ? 'locked' : ''} ${S.meta.sel.includes(c.id) ? 'sel' : ''}" data-id="${c.id}"><div class="im">${svg(c)}</div><span class="nm">${esc(c.n)}</span>${s === 'locked' ? LOCK : `<i class="dot ${s}"></i>`}</button>` }
+$('setSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { setMeta('set', b.dataset.set); renderCases() } };
+$('hideLocked').onchange = e => { setMeta('hide', e.target.checked); renderCases() };
+$('groups').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; if (!isOn(b.dataset.id)) { toast('Tu coach aún no te enseña este caso 🔒'); return } openCase(b.dataset.id) };
+
+function openSheet(html) { $('sheetPanel').innerHTML = '<div class="grab"></div>' + html; $('sheet').hidden = false }
+function closeSheet() { $('sheet').hidden = true }
+$('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) closeSheet() };
+
+function openCase(id) {
+  const c = BY[id], u = S.u[id], s = stats(u), o = opts(id), mine = chosen(id), note = cc(id) && cc(id).note;
+  const optBtn = (a, i, own) => `<button class="opt ${a === mine ? 'on' : ''}" data-ch="${esc(a)}"><span class="radio"></span><span style="flex:1"><span class="tiny faint">${own ? 'El mío' : 'Opción ' + (i + 1)}</span><br><span class="alg">${esc(a)}</span></span></button>`;
+  openSheet(`<div class="stack">
+    <div class="row" style="gap:16px"><div style="width:110px;height:110px;flex:none">${svg(c)}</div>
+      <div><div class="eyebrow">${c.set} · ${esc(c.group)}</div><h2 style="margin:4px 0">${esc(c.name)}</h2><div class="small muted">${STATUS_TXT[st(id)]} · probabilidad ${c.prob}</div></div></div>
+    ${note ? `<div class="card soft small"><span class="eyebrow">Nota de tu coach</span><div style="margin-top:5px;white-space:pre-wrap">${esc(note)}</div></div>` : ''}
+    <div><div class="eyebrow" style="margin-bottom:8px">Elige tu algoritmo</div><div class="stack" style="gap:8px" id="optList">
+      ${o.length ? o.map((a, i) => optBtn(a, i)).join('') : '<div class="small faint">Tu coach todavía no agrega opciones para este caso.</div>'}
+      ${u && u.ca ? optBtn(u.ca, 0, true) : ''}</div></div>
+    <div class="field"><label>¿Usas otro? Escríbelo y lo revisamos</label><input class="input mono" id="ownAlg" placeholder="Ej. R U R' U'" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="ownV"></div><button class="btn sm" id="ownSave" disabled>Guardar como el mío</button></div>
+    <div class="kpis"><div class="kpi"><b>${fmtMs(s.ao5)}</b><span>Promedio de 5</span></div><div class="kpi"><b>${fmtMs(s.best)}</b><span>Mejor</span></div><div class="kpi"><b>${s.n}</b><span>Intentos</span></div></div>
+    <div class="grid2"><button class="btn" id="selT">${S.meta.sel.includes(id) ? '✓ En mi selección' : '+ Mi selección'}</button><button class="btn primary" id="playOne">Practicar este</button></div>
+  </div>`);
+  $('optList').onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const uu = U(id, true); uu.ch = b.dataset.ch; uu.t = Date.now(); save(); schedulePush(); openCase(id) };
+  let okAlg = '';
+  $('ownAlg').oninput = e => {
+    const a = e.target.value.trim(); okAlg = ''; $('ownSave').disabled = true;
+    if (!a) { $('ownV').textContent = ''; return }
+    let r; try { Cube.parse(a); r = Cube.solves(Cube.caseOf(c.ref), a, c.set) } catch (err) { $('ownV').className = 'verdict bad'; $('ownV').textContent = err.message; return }
+    if (r.ok) { okAlg = Cube.simplify(a) === a ? a : a; $('ownV').className = 'verdict ok'; $('ownV').textContent = '✓ Sí resuelve este caso'; $('ownSave').disabled = false }
+    else { $('ownV').className = 'verdict bad'; $('ownV').textContent = '✕ Ese algoritmo no resuelve este caso' }
+  };
+  $('ownSave').onclick = () => { if (!okAlg) return; const uu = U(id, true); uu.ca = okAlg; uu.ch = okAlg; uu.t = Date.now(); save(); schedulePush(); toast('Guardado: ahora es tu algoritmo'); openCase(id) };
+  $('selT').onclick = () => { const i = S.meta.sel.indexOf(id); if (i < 0) S.meta.sel.push(id); else S.meta.sel.splice(i, 1); setMeta('sel', S.meta.sel); openCase(id); renderCases() };
+  $('playOne').onclick = () => { closeSheet(); one = id; S.meta.src = 'one'; cur = BY[id]; go('drill'); next(true); renderSrc() };
+}
+
+/* ---------- PROGRESO ---------- */
+function renderProg() {
+  $('rankBig').innerHTML = `<div class="rankcard">${rankHTML(true)}</div>`;
+  const d0 = today(), days = {}; for (const u of Object.values(S.u)) for (const r of u.r || []) days[r.d] = (days[r.d] || 0) + 1;
+  const end = d0 + (6 - ((dayDate(d0).getDay() + 6) % 7)); let h = ''; let tot = 0;
+  for (let d = end - 55; d <= end; d++) { const n = days[d] || 0; tot += n; h += `<i class="${n ? n < 10 ? 'l1' : n < 30 ? 'l2' : 'l3' : ''} ${d === d0 ? 'today' : ''}" title="${n}" style="${d > d0 ? 'opacity:.25' : ''}"></i>` }
+  $('heat').innerHTML = h; $('heatTot').textContent = tot + ' solves';
+  $('progSets').innerHTML = '<h3 style="margin-bottom:4px">Por método</h3>' + setsHTML();
+  const best = unlocked().map(c => ({c, s: stats(S.u[c.id])})).filter(x => x.s.ao5 != null).sort((a, b) => a.s.ao5 - b.s.ao5).slice(0, 8);
+  $('bestList').innerHTML = best.length ? best.map(({c, s}) => `<div class="li"><div class="im">${svg(c)}</div><div style="flex:1"><b style="font-weight:500">${esc(c.name)}</b><div class="tiny faint">${c.set}</div></div><div style="text-align:right"><b class="mono">${fmtMs(s.ao5)}</b><div class="tiny faint">mejor ${fmtMs(s.best)}</div></div></div>`).join('') : '<div class="empty">Haz al menos 3 intentos de un caso para ver tus tiempos.</div>';
+  const r = rankOf(xp());
+  const tiers = [['Mortal', 0, 'Empiezas aquí'], ['Querubín', 1, '30 XP'], ['Serafín', 2, '135 XP'], ['Arcángel', 3, '290 XP'], ['Radiante', 4, '500 XP']];
+  $('rankList').innerHTML = tiers.map(([n, t, x]) => `<div class="li" style="${t > r.tier ? 'opacity:.4' : ''}">${emblem(t, 40)}<div style="flex:1"><b style="font-weight:500">${n}</b><div class="tiny faint">${x}</div></div>${t === r.tier ? '<span class="chip on" style="height:26px;font-size:12px;display:grid;place-items:center">Aquí estás</span>' : ''}</div>`).join('') +
+    '<div class="small faint" style="margin-top:10px">Ganas XP cada vez que un caso sube de nivel en el repaso (máximo 5 por caso). Si fallas, el caso vuelve a empezar.</div>';
+}
+
+/* ---------- ajustes y sincronización ---------- */
+const APP_VERSION = 'v1 · 30 nov';
+$('gear').onclick = () => {
+  openSheet(`<div class="stack"><h2>Ajustes</h2>
+    <div class="card soft stack" style="gap:10px"><h3>Sincronizar con tu coach</h3>
+      <div class="small muted">Tu progreso se guarda en este teléfono y, con internet, se manda a tu coach.</div>
+      <div class="field"><label>Repositorio</label><input class="input mono" id="ghRepo" placeholder="usuario/ascend-data" autocapitalize="off" value="${esc(gcfg.repo || '')}"></div>
+      <div class="field"><label>Token</label><input class="input mono" id="ghToken" type="password" placeholder="github_pat_…" value="${gcfg.token ? '••••••••' : ''}"></div>
+      <div class="row"><button class="btn primary sm" id="ghSave">Guardar</button><button class="btn sm" id="ghNow">Sincronizar ahora</button></div>
+      <div class="small muted" id="syncState">${esc(syncTxt)}</div></div>
+    <div class="card soft row spread"><div><b style="font-weight:500">Versión</b><div class="small faint">${APP_VERSION}</div></div><button class="btn sm" id="updBtn">Buscar actualización</button></div>
+    <button class="btn ghost" data-close>Cerrar</button></div>`);
+  $('ghSave').onclick = () => {
+    const repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), tk = $('ghToken').value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return syncMsg('Escribe el repositorio como usuario/nombre.');
+    gcfg.repo = repo; if (tk && !/^•+$/.test(tk)) gcfg.token = tk; if (!gcfg.token) return syncMsg('Falta el token.');
+    localStorage.setItem(GKEY, JSON.stringify(gcfg)); $('ghToken').value = '••••••••'; sync();
+  };
+  $('ghNow').onclick = () => sync();
+  $('updBtn').onclick = () => checkUpdate();
+};
+let syncTxt = 'Sin configurar: tu progreso se guarda solo en este teléfono.';
+function syncMsg(t) { syncTxt = t; const e = $('syncState'); if (e) e.textContent = t; $('syncDot').textContent = /^Sincronizado/.test(t) ? '● en línea' : '' }
+let pushT = null, syncing = false;
+function schedulePush() { if (!gcfg.token) return; clearTimeout(pushT); pushT = setTimeout(sync, 12000) }
+function mergeRemote(R) {
+  let ch = false;
+  if (R.meta && (R.meta.mt || 0) > (S.meta.mt || 0)) { S.meta = Object.assign({}, S.meta, R.meta); ch = true }
+  for (const [id, r] of Object.entries(R.u || {})) {
+    const l = S.u[id]; const seen = new Set();
+    const recs = [...((l && l.r) || []), ...(r.r || [])].filter(x => { const k = x.at || (x.d + '_' + x.ms); if (seen.has(k)) return false; seen.add(k); return true }).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-60);
+    if (!l || (r.t || 0) > (l.t || 0)) { S.u[id] = {...r, r: recs}; ch = true } else if (recs.length !== (l.r || []).length) { l.r = recs; ch = true }
+  }
+  return ch;
+}
+async function sync() {
+  if (!gcfg.token || !gcfg.repo) return syncMsg('Sin configurar: tu progreso se guarda solo en este teléfono.');
+  if (!navigator.onLine) return syncMsg('Sin conexión: se sincroniza cuando vuelva la señal.');
+  if (syncing) return; syncing = true; clearTimeout(pushT); syncMsg('Sincronizando…');
+  const api = GH(gcfg);
+  try {
+    const c = await api.get('coach.json'); if (c.data) { CO = c.data; localStorage.setItem(CKEY, JSON.stringify(CO)) }
+    for (let i = 0; i < 3; i++) {
+      const f = await api.get('progress.json'); if (f.data) mergeRemote(f.data); save();
+      const out = {v: 1, meta: S.meta, u: S.u};
+      if (f.data && JSON.stringify({meta: f.data.meta, u: f.data.u}) === JSON.stringify({meta: out.meta, u: out.u})) break;
+      try { await api.put('progress.json', out, f.sha, 'Progreso ' + new Date().toISOString()); break } catch (e) { if (e.conflict && i < 2) continue; throw e }
+    }
+    syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}));
+    refresh();
+  } catch (e) { syncMsg(syncErr(e)) }
+  syncing = false;
+}
+function refresh() { const v = document.querySelector('.view.on').id.slice(2); if (v === 'home') renderHome(); if (v === 'cases') renderCases(); if (v === 'prog') renderProg(); if (v === 'drill') renderSrc() }
+window.addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (pushT) sync() } else sync() });
+
+/* ---------- service worker y actualizaciones ---------- */
+let REG = null;
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloaded) return; reloaded = true; location.reload() });
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => { REG = r; r.update().catch(() => {}) }).catch(() => {});
+}
+async function hardRefresh() { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))) } catch (_) {} location.replace(location.pathname + '?u=' + Date.now()) }
+async function checkUpdate() {
+  const b = $('updBtn'), say = t => b.textContent = t, curV = parseInt(APP_VERSION.slice(1)); b.disabled = true; say('Buscando…');
+  try {
+    if (REG) { await REG.update(); if (REG.installing || REG.waiting) { say('Descargando…'); setTimeout(hardRefresh, 5000); return } }
+    const t = await (await fetch('sw.js?u=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/ascend-v(\d+)/), live = m ? +m[1] : 0;
+    if (live > curV) { say('Instalando v' + live + '…'); setTimeout(hardRefresh, 400); return }
+    say(live ? 'Ya tienes la última (v' + curV + ')' : 'No pude revisar, ¿hay internet?');
+  } catch (_) { say('No pude revisar, ¿hay internet?') }
+  setTimeout(() => { say('Buscar actualización'); b.disabled = false }, 2600);
+}
+
+/* ---------- arranque ---------- */
+fetch('data/cases.json').then(r => r.json()).then(d => {
+  CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c]));
+  if (S.meta.src === 'one') S.meta.src = 'today';
+  renderHome(); sync();
+});
+}
+</script>
+</body>
+</html>
