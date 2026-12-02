@@ -138,3 +138,6 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
 .empty{padding:26px 10px;text-align:center;color:var(--tx3);font-size:14px}
 .sig{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);text-align:center;margin-top:26px}
 #syncDot{color:var(--ok)}
+/* inicio de sesión */
+.authwrap{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.authbox{width:100%;max-width:380px}

@@ -158,9 +158,21 @@ body.drillmode .sig{display:none}
 
 <div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
 
+<div class="authwrap" id="auth" hidden><div class="authbox stack">
+  <img src="../assets/ascend-192.png" width="64" height="64" style="border-radius:18px" alt="">
+  <div><h1>Ascend</h1><div class="muted">Entrena CFOP con tu coach · by Sinon</div></div>
+  <div class="field"><label>Usuario</label><input class="input" id="aUser" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <div class="field"><label>Contraseña</label><input class="input" id="aPw" type="password" autocomplete="current-password"></div>
+  <button class="btn primary block" id="aIn">Entrar</button>
+  <div class="verdict bad" id="aMsg"></div>
+  <div class="tiny faint">Tu coach te da tu usuario y tu contraseña.</div>
+</div></div>
+
 <script src="../shared/cube.js"></script>
 <script src="../shared/render.js"></script>
 <script src="../shared/core.js"></script>
+<script src="../shared/vendor/supabase.js"></script>
+<script src="../shared/cloud.js"></script>
 <script>
 {
 const {$, esc, today, dayDate, fmtMs, gh: GH, syncErr, MASTER, grade, status, STATUS_TXT, RANKS, TIERS, tierColor, rankOf, emblem, stats, streak} = Core;
@@ -364,7 +376,7 @@ $('lastDel').onclick = () => {
   if (!undo) return;
   if (undo.snap) S.u[undo.id] = undo.snap; else delete S.u[undo.id];
   if (S.u[undo.id]) S.u[undo.id].t = Date.now();
-  S.meta.del = (S.meta.del || []).concat(undo.at).slice(-300); S.meta.mt = Date.now();
+  S.meta.del = (S.meta.del || []).concat(undo.at).slice(-300); S.meta.delq = (S.meta.delq || []).concat(undo.at);
   save(); schedulePush(); undo = null; $('lastBar').hidden = true; renderSrc(); toast('Tiempo borrado');
 };
 
@@ -430,68 +442,108 @@ function renderProg() {
     '<div class="small faint" style="margin-top:10px">Ganas XP cada vez que un caso sube de nivel en el repaso (máximo 5 por caso). Si fallas, el caso vuelve a empezar.</div>';
 }
 
-/* ---------- ajustes y sincronización ---------- */
-const APP_VERSION = 'v6 · 1 dic';
+/* ---------- cuenta, ajustes y sincronización (Supabase) ---------- */
+const APP_VERSION = 'v7 · 1 dic';
+const sb = Cloud.make('ascend-auth');
+let WHO = load('ascend.who', null); // {uid, role: 'student'|'coach', sid, name}
+const isTest = () => WHO && WHO.role === 'coach';
 $('gear').onclick = () => {
   openSheet(`<div class="stack"><h2>Ajustes</h2>
-    <div class="card soft stack" style="gap:10px"><h3>Sincronizar con tu coach</h3>
-      <div class="small muted">Tu progreso se guarda en este teléfono y, con internet, se manda a tu coach.</div>
-      <div class="field"><label>Repositorio</label><input class="input mono" id="ghRepo" placeholder="usuario/ascend-data" autocapitalize="off" value="${esc(gcfg.repo || '')}"></div>
-      <div class="field"><label>Token</label><input class="input mono" id="ghToken" type="password" placeholder="github_pat_…" value="${gcfg.token ? '••••••••' : ''}"></div>
-      <div class="row"><button class="btn primary sm" id="ghSave">Guardar</button><button class="btn sm" id="ghNow">Sincronizar ahora</button></div>
-      <label class="switch" style="padding-top:6px"><span><b style="font-weight:500">Modo prueba</b><br><span class="small faint">Lee los casos del coach pero nunca envía progreso. Para probar la app sin tocar los datos del alumno.</span></span><input type="checkbox" id="testMode" ${gcfg.test ? 'checked' : ''}></label>
+    <div class="card soft stack" style="gap:10px"><h3>Tu cuenta</h3>
+      <div class="small muted">${isTest() ? `Entraste como coach. Estás viendo los casos de <b>${esc(WHO.name)}</b> en <b>modo prueba</b>: tus tiempos se quedan solo en este teléfono.` : `Entraste como <b class="mono">${esc((WHO && WHO.user) || '')}</b>. Tu progreso se guarda en este teléfono y, con internet, le llega a tu coach.`}</div>
+      <div class="row"><button class="btn sm" id="syncNow">Sincronizar ahora</button><button class="btn sm ghost" id="logout">Cerrar sesión</button></div>
       <div class="small muted" id="syncState">${esc(syncTxt)}</div></div>
     <div class="card soft row spread"><div><b style="font-weight:500">Versión</b><div class="small faint">${APP_VERSION}</div></div><button class="btn sm" id="updBtn">Buscar actualización</button></div>
     <button class="btn ghost" data-close>Cerrar</button></div>`);
-  $('ghSave').onclick = () => {
-    const repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), tk = $('ghToken').value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return syncMsg('Escribe el repositorio como usuario/nombre.');
-    gcfg.repo = repo; if (tk && !/^•+$/.test(tk)) gcfg.token = tk; if (!gcfg.token) return syncMsg('Falta el token.');
-    localStorage.setItem(GKEY, JSON.stringify(gcfg)); $('ghToken').value = '••••••••'; sync();
-  };
-  $('ghNow').onclick = () => sync();
-  $('testMode').onchange = e => { gcfg.test = e.target.checked; localStorage.setItem(GKEY, JSON.stringify(gcfg)); markTest(); sync() };
+  $('syncNow').onclick = () => sync();
+  $('logout').onclick = async () => { if (!isTest() && pending() && !confirm('Hay tiempos que todavía no se envían. ¿Cerrar sesión de todos modos?')) return; await sb.auth.signOut(); WHO = null; localStorage.removeItem('ascend.who'); closeSheet(); showAuth('') };
   $('updBtn').onclick = () => checkUpdate();
 };
-let syncTxt = 'Sin configurar: tu progreso se guarda solo en este teléfono.';
+let syncTxt = '';
 function syncMsg(t) { syncTxt = t; const e = $('syncState'); if (e) e.textContent = t; $('syncDot').textContent = /^Sincronizado/.test(t) ? '● en línea' : '' }
-function markTest() { $('testTag').hidden = !gcfg.test }
+function markTest() { $('testTag').hidden = !isTest() }
+const pending = () => Object.values(S.u).some(u => (u.t || 0) > (u.pt || 0) || (u.r || []).some(r => !r.up)) || (S.meta.delq || []).length;
 let pushT = null, syncing = false;
-function schedulePush() { if (!gcfg.token) return; clearTimeout(pushT); pushT = setTimeout(sync, 12000) }
-function mergeRemote(R) {
-  let ch = false;
-  const del = new Set([...(S.meta.del || []), ...((R.meta && R.meta.del) || [])]);
-  if (R.meta && (R.meta.mt || 0) > (S.meta.mt || 0)) { S.meta = Object.assign({}, S.meta, R.meta); ch = true }
-  S.meta.del = [...del].slice(-300);
-  for (const [id, r] of Object.entries(R.u || {})) {
-    const l = S.u[id]; const seen = new Set();
-    const recs = [...((l && l.r) || []), ...(r.r || [])].filter(x => { const k = x.at || (x.d + '_' + x.ms); if (seen.has(k) || del.has(x.at)) return false; seen.add(k); return true }).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-60);
-    if (!l || (r.t || 0) > (l.t || 0)) { S.u[id] = {...r, r: recs}; ch = true } else if (recs.length !== (l.r || []).length) { l.r = recs; ch = true }
-  }
-  return ch;
-}
+function schedulePush() { if (!WHO || isTest()) return; clearTimeout(pushT); pushT = setTimeout(sync, 8000) }
+const errTxt = e => /fetch|network|load failed/i.test((e && e.message) || '') ? 'Sin conexión: se envía cuando vuelva la señal.' : 'No se pudo sincronizar (' + ((e && (e.message || e.code)) || 'error') + ').';
+
 async function sync() {
-  if (!gcfg.token || !gcfg.repo) return syncMsg('Sin configurar: tu progreso se guarda solo en este teléfono.');
-  if (!navigator.onLine) return syncMsg('Sin conexión: se sincroniza cuando vuelva la señal.');
+  if (!WHO) return;
+  if (!navigator.onLine) return syncMsg('Sin conexión: se envía cuando vuelva la señal.');
   if (syncing) return; syncing = true; clearTimeout(pushT); syncMsg('Sincronizando…');
-  const api = GH(gcfg);
+  const sid = WHO.sid;
   try {
-    const c = await api.get('coach.json'); if (c.data) { CO = c.data; localStorage.setItem(CKEY, JSON.stringify(CO)) }
-    if (gcfg.test) { syncMsg('Sincronizado · modo prueba, tu progreso no se envía'); refresh(); syncing = false; return }
-    for (let i = 0; i < 3; i++) {
-      const f = await api.get('progress.json'); if (f.data) mergeRemote(f.data); save();
-      const out = {v: 1, meta: S.meta, u: S.u};
-      if (f.data && JSON.stringify({meta: f.data.meta, u: f.data.u}) === JSON.stringify({meta: out.meta, u: out.u})) break;
-      try { await api.put('progress.json', out, f.sha, 'Progreso ' + new Date().toISOString()); break } catch (e) { if (e.conflict && i < 2) continue; throw e }
+    // lo que decide el coach
+    const [stu, cfg, msg] = await Promise.all([
+      sb.from('students').select('nickname').eq('id', sid).maybeSingle(),
+      sb.from('case_config').select('*').eq('student_id', sid),
+      sb.from('messages').select('*').eq('student_id', sid).maybeSingle()]);
+    for (const r of [stu, cfg, msg]) if (r.error) throw r.error;
+    CO = {student: stu.data ? stu.data.nickname : '', cases: Object.fromEntries(cfg.data.map(r => [r.case_id, {on: r.unlocked, o: r.opts || [], note: r.note || '', lv0: r.lv0 || 0}])),
+      msg: msg.data ? {title: msg.data.title, text: msg.data.body, focus: msg.data.focus || []} : null};
+    localStorage.setItem(CKEY, JSON.stringify(CO));
+    if (!isTest()) {
+      // 1) traer lo que ya está en la nube (otro dispositivo, o el teléfono nuevo)
+      const [prog, att, pref] = await Promise.all([
+        sb.from('progress').select('*').eq('student_id', sid),
+        sb.from('attempts').select('*').eq('student_id', sid).order('at', {ascending: false}).limit(5000),
+        sb.from('student_prefs').select('*').eq('student_id', sid).maybeSingle()]);
+      for (const r of [prog, att, pref]) if (r.error) throw r.error;
+      const del = new Set(S.meta.del || []);
+      for (const p of prog.data) { const l = S.u[p.case_id]; if (!l || p.updated_ms > (l.t || 0)) S.u[p.case_id] = {...(l || {r: []}), lv: p.lv, due: p.due, ch: p.ch, ca: p.ca, t: p.updated_ms, pt: p.updated_ms} }
+      const byCase = {}; for (const a of att.data) (byCase[a.case_id] = byCase[a.case_id] || []).push({d: a.d, ms: a.ms, g: a.g, pk: a.pk ? 1 : 0, at: a.at, up: 1});
+      for (const [cid, rs] of Object.entries(byCase)) {
+        const u = S.u[cid] = S.u[cid] || {lv: 0, r: [], t: 0}, have = new Map((u.r || []).map(r => [r.at, r]));
+        for (const r of rs) { if (del.has(r.at)) continue; if (have.has(r.at)) have.get(r.at).up = 1; else have.set(r.at, r) }
+        u.r = [...have.values()].sort((a, b) => a.at - b.at).slice(-60);
+      }
+      if (pref.data && pref.data.updated_ms > (S.meta.mt || 0)) { Object.assign(S.meta, pref.data.prefs || {}); S.meta.mt = S.meta.pmt = pref.data.updated_ms }
+      // 2) subir lo nuevo de este teléfono
+      const prow = Object.entries(S.u).filter(([, u]) => (u.t || 0) > (u.pt || 0)).map(([cid, u]) => ({student_id: sid, case_id: cid, ch: u.ch || null, ca: u.ca || null, lv: u.lv || 0, due: u.due ?? null, updated_ms: u.t}));
+      if (prow.length) { const r = await sb.from('progress').upsert(prow); if (r.error) throw r.error; prow.forEach(x => S.u[x.case_id].pt = x.updated_ms) }
+      const arow = []; for (const [cid, u] of Object.entries(S.u)) for (const r of u.r || []) if (!r.up && r.at) arow.push({student_id: sid, at: r.at, case_id: cid, d: r.d, ms: r.ms, g: r.g, pk: !!r.pk});
+      if (arow.length) { const r = await sb.from('attempts').upsert(arow, {onConflict: 'student_id,at', ignoreDuplicates: true}); if (r.error) throw r.error; const ok = new Set(arow.map(x => x.at)); for (const u of Object.values(S.u)) for (const r of u.r || []) if (ok.has(r.at)) r.up = 1 }
+      const dq = S.meta.delq || []; if (dq.length) { const r = await sb.from('attempts').delete().eq('student_id', sid).in('at', dq); if (r.error) throw r.error; S.meta.delq = [] }
+      if ((S.meta.mt || 0) > (S.meta.pmt || 0)) { const prefs = {hide: S.meta.hide, src: S.meta.src === 'one' ? 'today' : S.meta.src, set: S.meta.set, sel: S.meta.sel}; const r = await sb.from('student_prefs').upsert({student_id: sid, prefs, updated_ms: S.meta.mt}); if (r.error) throw r.error; S.meta.pmt = S.meta.mt }
+      save();
     }
-    syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}));
+    syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}) + (isTest() ? ' · modo prueba' : ''));
     refresh();
-  } catch (e) { syncMsg(syncErr(e)) }
+  } catch (e) { syncMsg(errTxt(e)) }
   syncing = false;
 }
 function refresh() { const v = document.querySelector('.view.on').id.slice(2); if (v === 'home') renderHome(); if (v === 'cases') renderCases(); if (v === 'prog') renderProg(); if (v === 'drill') renderSrc() }
 window.addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (pushT) sync() } else sync() });
+
+/* --- inicio de sesión --- */
+function showAuth(msg) { $('auth').hidden = false; $('aMsg').textContent = msg || '' }
+async function enter(user) {
+  // ¿alumno o coach?
+  let who = null;
+  const st = await sb.from('students').select('id,nickname,username').eq('id', user.id).maybeSingle();
+  if (st.error) throw st.error;
+  if (st.data) who = {uid: user.id, role: 'student', sid: user.id, name: st.data.nickname, user: st.data.username};
+  else {
+    const cs = await sb.from('students').select('id,nickname').eq('coach_id', user.id).order('created_at').limit(1);
+    if (cs.error) throw cs.error;
+    if (cs.data && cs.data.length) who = {uid: user.id, role: 'coach', sid: cs.data[0].id, name: cs.data[0].nickname, user: user.email};
+  }
+  if (!who) { await sb.auth.signOut(); showAuth('Esta cuenta todavía no tiene alumno. Pídele a tu coach que te cree tu usuario.'); return }
+  if (S.meta.owner && S.meta.owner !== who.uid) { S = {u: {}, meta: {hide: false, src: 'today', set: 'PLL', sel: [], mt: 0}}; CO = {cases: {}, msg: null, student: ''} }
+  S.meta.owner = who.uid; save();
+  WHO = who; localStorage.setItem('ascend.who', JSON.stringify(WHO));
+  $('auth').hidden = true; markTest(); renderHome(); sync();
+}
+$('aIn').onclick = async () => {
+  const id = $('aUser').value.trim(), pw = $('aPw').value; $('aMsg').textContent = '';
+  if (!id || !pw) return showAuth('Escribe tu usuario y tu contraseña.');
+  $('aIn').disabled = true;
+  try { const r = await sb.auth.signInWithPassword({email: Cloud.loginEmail(id), password: pw}); if (r.error) throw r.error; await enter(r.data.user) }
+  catch (e) { showAuth(Cloud.authErr(e)) }
+  $('aIn').disabled = false;
+};
+$('aPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('aIn').click() });
 
 /* ---------- service worker y actualizaciones ---------- */
 let REG = null;
@@ -513,10 +565,14 @@ async function checkUpdate() {
 }
 
 /* ---------- arranque ---------- */
-fetch('../data/cases.json').then(r => r.json()).then(d => {
+fetch('../data/cases.json').then(r => r.json()).then(async d => {
   CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c]));
   if (S.meta.src === 'one') S.meta.src = 'today';
-  markTest(); renderHome(); sync();
+  renderHome();
+  const {data} = await sb.auth.getSession();
+  if (!data.session) { WHO = null; showAuth(''); return }
+  if (WHO && WHO.uid === data.session.user.id) { markTest(); sync() }   // sin internet también abre con lo guardado
+  else { try { await enter(data.session.user) } catch (e) { showAuth(Cloud.authErr(e)) } }
 });
 }
 </script>

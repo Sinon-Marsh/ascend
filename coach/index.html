@@ -78,15 +78,26 @@
   <!-- AJUSTES -->
   <section class="view" id="v-set"><div class="stack">
     <h1>Ajustes</h1>
-    <div class="card stack" style="gap:10px"><h3>Alumno</h3><div class="field"><label>Apodo (aparece en su app)</label><input class="input" id="stuIn" placeholder="Apodo"></div><button class="btn sm" id="stuSave" style="align-self:flex-start">Guardar</button></div>
-    <div class="card stack" style="gap:10px"><h3>Sincronización</h3>
-      <div class="small muted">Usa un token fine-grained con permiso Contents: read/write solo en el repo de datos.</div>
-      <div class="field"><label>Repositorio de datos</label><input class="input mono" id="ghRepo" placeholder="usuario/ascend-data" autocapitalize="off"></div>
-      <div class="field"><label>Token</label><input class="input mono" id="ghToken" type="password" placeholder="github_pat_…"></div>
-      <div class="row"><button class="btn primary sm" id="ghSave">Guardar</button><button class="btn sm" id="ghForget">Olvidar token</button></div>
+    <div class="card stack" style="gap:10px"><h3>Tu cuenta</h3>
+      <div class="row spread"><span class="small muted" id="acctEmail"></span><button class="btn sm ghost" id="logout">Cerrar sesión</button></div>
       <div class="small muted" id="syncState"></div></div>
+    <div class="card stack" style="gap:10px" id="stuCard"><h3>Alumno</h3>
+      <div class="field" id="stuPickWrap" hidden><label>Alumno</label><select class="input" id="stuPick"></select></div>
+      <div class="field"><label>Apodo (aparece en su app)</label><input class="input" id="stuIn" placeholder="Apodo"></div>
+      <button class="btn sm" id="stuSave" style="align-self:flex-start">Guardar apodo</button>
+      <div class="small muted">Entra a Ascend con el usuario <b class="mono" id="stuUser"></b> y su contraseña.</div>
+      <div class="field"><label>Nueva contraseña para tu alumno (si la olvidó)</label><input class="input" id="pwIn" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres"></div>
+      <button class="btn sm" id="pwSave" style="align-self:flex-start">Cambiar contraseña</button></div>
+    <div class="card stack" style="gap:10px"><h3 id="newTitle">Agregar alumno</h3>
+      <div class="small muted">Crea la cuenta con la que tu alumno entra a Ascend. No necesita correo.</div>
+      <div class="grid2"><div class="field"><label>Usuario</label><input class="input mono" id="nUser" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leo"></div>
+      <div class="field"><label>Apodo</label><input class="input" id="nNick" placeholder="Leo"></div></div>
+      <div class="field"><label>Contraseña</label><input class="input" id="nPw" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres"></div>
+      <label class="switch"><span class="small">Cargar los 16 casos de 2-look que ya sabe</span><input type="checkbox" id="nSeed" checked></label>
+      <button class="btn primary sm" id="nAdd" style="align-self:flex-start">Crear alumno</button>
+      <div class="verdict" id="nMsg"></div></div>
     <div class="card row spread"><div><b style="font-weight:500">Versión</b><div class="small faint" id="appVer"></div></div><button class="btn sm" id="updBtn">Buscar actualización</button></div>
-    <div class="card small muted">La app de tu alumno está en <a href="../" style="color:var(--accent)">la raíz de este sitio</a>. Él solo necesita el repositorio y su propio token.</div>
+    <div class="card small muted">La app de tu alumno está en <a href="../app/" style="color:var(--accent)">sinon-marsh.github.io/ascend/app</a>.</div>
   </div></section>
   <div class="sig">Génesis · by Sinon</div>
 </div>
@@ -100,9 +111,22 @@
 
 <div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
 
+<div class="authwrap" id="auth" hidden><div class="authbox stack">
+  <img src="../assets/genesis-192.png" width="64" height="64" style="border-radius:18px" alt="">
+  <div><h1>Génesis</h1><div class="muted">Panel del coach · by Sinon</div></div>
+  <div class="field"><label>Correo</label><input class="input" id="aEmail" type="email" autocomplete="username" autocapitalize="off"></div>
+  <div class="field"><label>Contraseña</label><input class="input" id="aPw" type="password" autocomplete="current-password"></div>
+  <button class="btn primary block" id="aIn">Entrar</button>
+  <button class="btn ghost block" id="aUp">Crear mi cuenta de coach</button>
+  <div class="verdict bad" id="aMsg"></div>
+  <div class="tiny faint">La primera cuenta que se crea aquí queda como la del coach.</div>
+</div></div>
+
 <script src="../shared/cube.js"></script>
 <script src="../shared/render.js"></script>
 <script src="../shared/core.js"></script>
+<script src="../shared/vendor/supabase.js"></script>
+<script src="../shared/cloud.js"></script>
 <script>
 {
 const {$, esc, today, dayDate, fmtMs, gh: GH, syncErr, status, STATUS_TXT, rankOf, emblem, stats, streak} = Core;
@@ -111,14 +135,18 @@ const CK = 'genesis.coach', PK = 'genesis.progress', GK = 'genesis.gh', UK = 'ge
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } };
 let CO = load(CK, null) || {v: 1, student: '', cases: {}, msg: null, mt: 0};
 let PR = load(PK, {u: {}, meta: {}});
+const LEGACY = load(CK, null); // casos de la época de GitHub, para migrarlos
+const DK = 'genesis.dirty', dl = load(DK, {});
+const dirty = {cases: new Set(dl.cases || []), msg: !!dl.msg, nick: !!dl.nick};
+const saveDirty = () => localStorage.setItem(DK, JSON.stringify({cases: [...dirty.cases], msg: dirty.msg, nick: dirty.nick}));
 let gcfg = load(GK, {}), UI = load(UK, {set: 'PLL', f: 'all', mset: 'PLL'});
 let CASES = [], BY = {};
-const saveCO = () => { localStorage.setItem(CK, JSON.stringify(CO)); schedulePush() };
+const saveCO = () => { localStorage.setItem(CK, JSON.stringify(CO)); saveDirty(); schedulePush() };
 const saveUI = () => localStorage.setItem(UK, JSON.stringify(UI));
 const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200) };
 const cc = id => CO.cases[id] || (CO.cases[id] = {on: false, o: [], note: '', lv0: 0, t: 0});
 const peek = id => CO.cases[id] || {on: false, o: []};
-const touch = id => { cc(id).t = Date.now(); saveCO() };
+const touch = id => { cc(id).t = Date.now(); dirty.cases.add(id); saveCO() };
 const svg = c => Render.caseSvg(c);
 const sU = id => (PR.u || {})[id];
 const lvOf = id => (sU(id) ? sU(id).lv : peek(id).lv0) || 0;
@@ -147,7 +175,7 @@ function renderStu() {
   $('stuName').textContent = CO.student || 'Tu alumno';
   const recs = allRecs(), x = xp(), r = rankOf(x), d0 = today();
   const last = recs.length ? recs[recs.length - 1] : null;
-  $('stuLast').textContent = last ? 'Última práctica: ' + (last.d === d0 ? 'hoy' : last.d === d0 - 1 ? 'ayer' : 'hace ' + (d0 - last.d) + ' días') : (gcfg.token ? 'Aún no ha practicado' : 'Configura la sincronización en Ajustes para ver sus datos');
+  $('stuLast').textContent = last ? 'Última práctica: ' + (last.d === d0 ? 'hoy' : last.d === d0 - 1 ? 'ayer' : 'hace ' + (d0 - last.d) + ' días') : (SID ? 'Aún no ha practicado' : 'Agrega a tu alumno en Ajustes');
   $('stuRank').innerHTML = `${emblem(r.tier, 72, r.sub)}<div style="flex:1"><div class="eyebrow">Rango</div><div style="font-size:22px;font-weight:600;color:${r.color}">${r.n}</div><div class="bar" style="margin:9px 0 6px"><i style="width:${Math.round(r.pct * 100)}%;background:${r.color}"></i></div><div class="small faint">${x} XP${r.next ? ' · faltan ' + r.toNext + ' para ' + r.next.n : ''}</div></div>`;
   const days = new Set(recs.map(r => r.d)), wk = recs.filter(r => r.d > d0 - 7), due = unlocked().filter(c => { const u = sU(c.id); return !u || u.due == null || u.due <= d0 }).length;
   $('stuKpis').innerHTML = `<div class="kpi"><b>🔥 ${streak([...days])}</b><span>Racha (días)</span></div><div class="kpi"><b>${wk.length}</b><span>Solves en 7 días</span></div><div class="kpi"><b>${due}</b><span>Pendientes hoy</span></div>`;
@@ -178,7 +206,7 @@ $('setSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { 
 $('filt').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { UI.f = b.dataset.f; saveUI(); renderCases() } };
 $('groups').onclick = e => {
   const g = e.target.closest('[data-grp]');
-  if (g) { const on = g.dataset.on === '1', cs = CASES.filter(c => c.set === UI.set && c.group === g.dataset.grp); cs.forEach(c => { cc(c.id).on = on; cc(c.id).t = Date.now() }); saveCO(); renderCases(); toast((on ? 'Desbloqueados ' : 'Bloqueados ') + cs.length + ' casos'); return }
+  if (g) { const on = g.dataset.on === '1', cs = CASES.filter(c => c.set === UI.set && c.group === g.dataset.grp); cs.forEach(c => { cc(c.id).on = on; cc(c.id).t = Date.now(); dirty.cases.add(c.id) }); saveCO(); renderCases(); toast((on ? 'Desbloqueados ' : 'Bloqueados ') + cs.length + ' casos'); return }
   const b = e.target.closest('[data-id]'); if (b) openCase(b.dataset.id);
 };
 
@@ -243,53 +271,117 @@ function drawPick() {
 }
 $('mSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { UI.mset = b.dataset.set; saveUI(); drawPick() } };
 $('mPick').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; const i = mFocus.indexOf(b.dataset.id); if (i < 0) mFocus.push(b.dataset.id); else mFocus.splice(i, 1); drawPick() };
-$('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $('mText').value.trim(), focus: mFocus, at: Date.now()}; saveCO(); toast('Mensaje guardado') };
-$('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; saveCO(); renderMsg(); toast('Mensaje borrado') };
+$('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $('mText').value.trim(), focus: mFocus, at: Date.now()}; dirty.msg = true; saveCO(); toast('Mensaje guardado') };
+$('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; dirty.msg = true; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
-/* ---------- AJUSTES / SYNC ---------- */
-const APP_VERSION = 'v6 · 1 dic';
-function renderSet() { $('stuIn').value = CO.student || ''; $('ghRepo').value = gcfg.repo || ''; $('ghToken').value = gcfg.token ? '••••••••' : ''; $('appVer').textContent = APP_VERSION; $('syncState').textContent = syncTxt }
-$('stuSave').onclick = () => { CO.student = $('stuIn').value.trim(); CO.mt = Date.now(); saveCO(); toast('Guardado') };
-$('ghSave').onclick = () => {
-  const repo = $('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), tk = $('ghToken').value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return syncMsg('Escribe el repositorio como usuario/nombre.');
-  gcfg.repo = repo; if (tk && !/^•+$/.test(tk)) gcfg.token = tk; if (!gcfg.token) return syncMsg('Falta el token.');
-  localStorage.setItem(GK, JSON.stringify(gcfg)); $('ghToken').value = '••••••••'; sync();
-};
-$('ghForget').onclick = () => { delete gcfg.token; localStorage.setItem(GK, JSON.stringify(gcfg)); $('ghToken').value = ''; syncMsg('Token borrado de este dispositivo.') };
-$('syncBtn').onclick = () => sync();
-let syncTxt = 'Sin configurar.';
-function syncMsg(t) { syncTxt = t; $('syncState').textContent = t; $('syncDot').textContent = /^Sincronizado/.test(t) ? '● en línea' : /^Sincronizando/.test(t) ? '…' : '' }
-let pushT = null, syncing = false, dirty = false;
-function schedulePush() { dirty = true; if (!gcfg.token) return; clearTimeout(pushT); pushT = setTimeout(sync, 2500) }
-function mergeCoach(R) {
-  let ch = false;
-  for (const [id, r] of Object.entries(R.cases || {})) { const l = CO.cases[id]; if (!l || (r.t || 0) > (l.t || 0)) { CO.cases[id] = r; ch = true } }
-  if (R.msg && (!CO.msg || (R.msg.at || 0) > (CO.msg.at || 0))) { CO.msg = R.msg; ch = true }
-  if ((R.mt || 0) > (CO.mt || 0)) { CO.student = R.student; CO.mt = R.mt; ch = true }
-  return ch;
-}
+/* ---------- CUENTA, ALUMNOS Y SINCRONIZACIÓN (Supabase) ---------- */
+const APP_VERSION = 'v7 · 1 dic';
+const sb = Cloud.make('genesis-auth');
+let ME = null, STUDENTS = [], SID = UI.sid || null;
+const TWO_LOOK = {OLL21: ["R U2 R' U' R U R' U' R U' R'", "R U R' U R U' R' U R U2 R'"], OLL22: ["R U2 R2 U' R2 U' R2 U2 R"], OLL23: ["R2 D' R U2 R' D R U2 R"], OLL24: ["r U R' U' r' F R F'"], OLL25: ["F' r U R' U' r' F R", "R' F R B' R' F' R B"], OLL26: ["R U2 R' U' R U' R'"], OLL27: ["R U R' U R U2 R'"], OLL45: ["F R U R' U' F'"], OLL44: ["f R U R' U' f'"], OLL2: ["F R U R' U' F' f R U R' U' f'"], PLLT: ["R U R' U' R' F R2 U' R' U' R U R' F'"], PLLY: ["F R U' R' U' R U R' F' R U R' U' R' F R F'"], PLLUa: ["R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2"], PLLUb: ["R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2"], PLLH: ["M2 U M2 U2 M2 U M2"], PLLZ: ["M' U M2 U M2 U M' U2 M2"]};
+let syncTxt = '';
+function syncMsg(t) { syncTxt = t; const e = $('syncState'); if (e) e.textContent = t; $('syncDot').textContent = /^Sincronizado/.test(t) ? '● en línea' : /^Sincronizando/.test(t) ? '…' : '' }
+const errTxt = e => /fetch|network|load failed/i.test((e && e.message) || '') ? 'Sin conexión: se guarda en este dispositivo y se envía cuando vuelva la señal.' : 'No se pudo sincronizar (' + ((e && (e.message || e.code)) || 'error') + ').';
+let pushT = null, syncing = false, again = false;
+function schedulePush() { clearTimeout(pushT); pushT = setTimeout(sync, 1200) }
+
 async function sync() {
-  if (!gcfg.token || !gcfg.repo) return syncMsg('Sin configurar: agrega el repositorio y tu token.');
-  if (syncing) return; syncing = true; clearTimeout(pushT); syncMsg('Sincronizando…');
-  const api = GH(gcfg);
+  if (!ME) return;
+  if (!navigator.onLine) return syncMsg(errTxt({message: 'network'}));
+  if (syncing) { again = true; return } syncing = true; clearTimeout(pushT); syncMsg('Sincronizando…');
   try {
-    for (let i = 0; i < 3; i++) {
-      const f = await api.get('coach.json'); if (f.data) mergeCoach(f.data); localStorage.setItem(CK, JSON.stringify(CO));
-      const out = {v: 1, student: CO.student, mt: CO.mt || 0, msg: CO.msg, cases: CO.cases};
-      if (f.data && JSON.stringify(f.data) === JSON.stringify(out)) break;
-      try { await api.put('coach.json', out, f.sha, 'Génesis: ' + new Date().toISOString()); break } catch (e) { if (e.conflict && i < 2) continue; throw e }
+    const st = await sb.from('students').select('id,nickname,username').eq('coach_id', ME.id).order('created_at'); if (st.error) throw st.error;
+    STUDENTS = st.data || []; if (!STUDENTS.some(x => x.id === SID)) SID = STUDENTS.length ? STUDENTS[0].id : null; UI.sid = SID; saveUI();
+    if (!SID) { syncMsg('Sincronizado · agrega a tu alumno en Ajustes'); renderSet(); syncing = false; return }
+    // 1) subir lo pendiente
+    if (dirty.cases.size) {
+      const ids = [...dirty.cases], rows = ids.map(id => { const c = CO.cases[id] || {}; return {student_id: SID, case_id: id, unlocked: !!c.on, opts: c.o || [], note: c.note || '', lv0: c.lv0 || 0, updated_ms: c.t || Date.now()} });
+      const r = await sb.from('case_config').upsert(rows); if (r.error) throw r.error; ids.forEach(id => dirty.cases.delete(id));
     }
-    dirty = false;
-    const p = await api.get('progress.json'); if (p.data) { PR = p.data; localStorage.setItem(PK, JSON.stringify(PR)) }
+    if (dirty.msg) { const m = CO.msg || {}; const r = await sb.from('messages').upsert({student_id: SID, title: m.title || '', body: m.text || '', focus: m.focus || [], updated_ms: m.at || Date.now()}); if (r.error) throw r.error; dirty.msg = false }
+    if (dirty.nick) { const r = await sb.from('students').update({nickname: CO.student || ''}).eq('id', SID); if (r.error) throw r.error; dirty.nick = false; const s0 = STUDENTS.find(x => x.id === SID); if (s0) s0.nickname = CO.student }
+    saveDirty();
+    // 2) bajar el estado actual
+    const [cfg, msg, prog, att] = await Promise.all([
+      sb.from('case_config').select('*').eq('student_id', SID),
+      sb.from('messages').select('*').eq('student_id', SID).maybeSingle(),
+      sb.from('progress').select('*').eq('student_id', SID),
+      sb.from('attempts').select('*').eq('student_id', SID).order('at', {ascending: false}).limit(5000)]);
+    for (const r of [cfg, msg, prog, att]) if (r.error) throw r.error;
+    const me = STUDENTS.find(x => x.id === SID), old = CO;
+    CO = {student: me.nickname, username: me.username, cases: Object.fromEntries(cfg.data.map(r => [r.case_id, {on: r.unlocked, o: r.opts || [], note: r.note || '', lv0: r.lv0 || 0, t: r.updated_ms}])),
+      msg: msg.data ? {title: msg.data.title, text: msg.data.body, focus: msg.data.focus || [], at: msg.data.updated_ms} : null};
+    for (const id of dirty.cases) if (old.cases && old.cases[id]) CO.cases[id] = old.cases[id];   // cambios hechos durante la sincronización
+    if (dirty.msg) CO.msg = old.msg; if (dirty.nick) CO.student = old.student;
+    const u = {}; for (const p of prog.data) u[p.case_id] = {lv: p.lv, due: p.due, ch: p.ch, ca: p.ca, t: p.updated_ms, r: []};
+    for (const a of att.data.slice().reverse()) (u[a.case_id] = u[a.case_id] || {lv: 0, r: []}).r.push({d: a.d, ms: a.ms, g: a.g, pk: a.pk ? 1 : 0, at: a.at});
+    PR = {u}; localStorage.setItem(CK, JSON.stringify(CO)); localStorage.setItem(PK, JSON.stringify(PR));
     syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}));
     if ($('sheet').hidden) refresh();
-  } catch (e) { syncMsg(syncErr(e)) }
-  syncing = false;
+  } catch (e) { syncMsg(errTxt(e)) }
+  syncing = false; if (again || dirty.cases.size || dirty.msg || dirty.nick) { again = false; if (navigator.onLine) schedulePush() }
 }
 window.addEventListener('online', sync);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (dirty) sync() });
-window.addEventListener('beforeunload', e => { if (dirty && gcfg.token) { sync(); e.preventDefault() } });
+document.addEventListener('visibilitychange', () => sync());
+$('syncBtn').onclick = () => sync();
+
+/* --- ajustes --- */
+function renderSet() {
+  $('appVer').textContent = APP_VERSION; $('syncState').textContent = syncTxt; $('acctEmail').textContent = ME ? ME.email : '';
+  const me = STUDENTS.find(x => x.id === SID);
+  $('stuCard').hidden = !me; $('newTitle').textContent = STUDENTS.length ? 'Agregar otro alumno' : 'Agregar a tu alumno';
+  $('stuPickWrap').hidden = STUDENTS.length < 2; $('stuPick').innerHTML = STUDENTS.map(x => `<option value="${x.id}" ${x.id === SID ? 'selected' : ''}>${esc(x.nickname || x.username)}</option>`).join('');
+  if (me) { $('stuIn').value = CO.student || me.nickname || ''; $('stuUser').textContent = me.username }
+}
+$('stuPick').onchange = e => { SID = e.target.value; UI.sid = SID; saveUI(); CO = {student: '', cases: {}, msg: null}; PR = {u: {}}; dirty.cases.clear(); dirty.msg = dirty.nick = false; sync() };
+$('stuSave').onclick = () => { CO.student = $('stuIn').value.trim(); dirty.nick = true; saveCO(); toast('Guardado') };
+$('pwSave').onclick = async () => {
+  const pw = $('pwIn').value; if (pw.length < 6) return toast('Mínimo 6 caracteres');
+  const r = await sb.rpc('set_student_password', {sid: SID, pw}); if (r.error || !r.data) return toast('No se pudo cambiar: ' + ((r.error && r.error.message) || 'sin permiso'));
+  $('pwIn').value = ''; toast('Contraseña cambiada');
+};
+$('logout').onclick = async () => { await sb.auth.signOut(); ME = null; localStorage.removeItem(PK); showAuth('') };
+$('nAdd').onclick = async () => {
+  const user = Cloud.cleanUser($('nUser').value), nick = $('nNick').value.trim() || $('nUser').value.trim(), pw = $('nPw').value, say = (t, ok) => { $('nMsg').className = 'verdict ' + (ok ? 'ok' : 'bad'); $('nMsg').textContent = t };
+  if (!user) return say('Escribe un usuario (letras y números).'); if (pw.length < 6) return say('La contraseña debe tener al menos 6 caracteres.');
+  $('nAdd').disabled = true; say('Creando…', true);
+  try {
+    const tmp = Cloud.make('tmp-' + Date.now(), false);
+    const r = await tmp.auth.signUp({email: Cloud.loginEmail(user), password: pw}); if (r.error) throw r.error;
+    const id = r.data.user && r.data.user.id; if (!id || (r.data.user.identities && !r.data.user.identities.length)) throw new Error('Ese usuario ya existe.');
+    const ins = await sb.from('students').insert({id, coach_id: ME.id, nickname: nick, username: user}); if (ins.error) throw ins.error;
+    if ($('nSeed').checked) {
+      const now = Date.now(), cases = {};
+      for (const [cid, o] of Object.entries(TWO_LOOK)) cases[cid] = {on: true, o, note: '', lv0: 2};
+      if (LEGACY && LEGACY.cases) for (const [cid, c] of Object.entries(LEGACY.cases)) cases[cid] = {on: !!c.on, o: c.o || [], note: c.note || '', lv0: c.lv0 || 0};
+      const up = await sb.from('case_config').upsert(Object.entries(cases).map(([cid, c]) => ({student_id: id, case_id: cid, unlocked: c.on, opts: c.o, note: c.note, lv0: c.lv0, updated_ms: now}))); if (up.error) throw up.error;
+      if (LEGACY && LEGACY.msg && (LEGACY.msg.title || LEGACY.msg.text)) await sb.from('messages').upsert({student_id: id, title: LEGACY.msg.title || '', body: LEGACY.msg.text || '', focus: LEGACY.msg.focus || [], updated_ms: now});
+    }
+    SID = id; UI.sid = id; saveUI(); CO = {student: nick, cases: {}, msg: null}; PR = {u: {}};
+    $('nUser').value = $('nNick').value = $('nPw').value = ''; say(`Listo: ${nick} entra a Ascend con el usuario «${user}».`, true); await sync(); renderSet();
+  } catch (e) { say(Cloud.authErr(e)) }
+  $('nAdd').disabled = false;
+};
+
+/* --- inicio de sesión --- */
+function showAuth(msg) { $('auth').hidden = false; $('aMsg').textContent = msg || '' }
+async function enter(user) {
+  ME = user; const r = await sb.rpc('claim_coach');
+  if (r.error) { showAuth(Cloud.authErr(r.error)); return }
+  if (!r.data) { await sb.auth.signOut(); ME = null; showAuth('Esta cuenta no es la del coach.'); return }
+  $('auth').hidden = true; renderStu(); renderSet(); sync();
+}
+$('aIn').onclick = async () => {
+  $('aMsg').textContent = ''; const r = await sb.auth.signInWithPassword({email: $('aEmail').value.trim(), password: $('aPw').value});
+  if (r.error) return showAuth(Cloud.authErr(r.error)); enter(r.data.user);
+};
+$('aUp').onclick = async () => {
+  const email = $('aEmail').value.trim(), password = $('aPw').value; $('aMsg').textContent = '';
+  if (!/@/.test(email)) return showAuth('Escribe tu correo.'); if (password.length < 6) return showAuth('La contraseña debe tener al menos 6 caracteres.');
+  const r = await sb.auth.signUp({email, password}); if (r.error) return showAuth(Cloud.authErr(r.error));
+  if (!r.data.session) return showAuth('Revisa tu correo para confirmar la cuenta y luego entra.'); enter(r.data.user);
+};
+$('aPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('aIn').click() });
 
 let REG = null;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {updateViaCache: 'none'}).then(r => { REG = r; r.update().catch(() => {}) }).catch(() => {});
@@ -303,7 +395,7 @@ $('updBtn').onclick = async () => {
   setTimeout(() => { say('Buscar actualización'); b.disabled = false }, 2600);
 };
 
-fetch('../data/cases.json').then(r => r.json()).then(d => { CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c])); renderStu(); sync() });
+fetch('../data/cases.json').then(r => r.json()).then(async d => { CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c])); renderStu(); const {data} = await sb.auth.getSession(); if (data.session) enter(data.session.user); else showAuth('') });
 }
 </script>
 </body>
