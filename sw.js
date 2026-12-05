@@ -1,5 +1,5 @@
 // Ascend + Génesis — service worker: funciona sin internet después de la primera visita.
-const VERSION = 'ascend-v9';
+const VERSION = 'ascend-v10';
 const SHELL = ['./', 'index.html', 'app/', 'app/index.html', 'app/manifest.webmanifest', 'coach/', 'coach/index.html', 'coach/manifest.webmanifest',
   'shared/cube.js', 'shared/cloud.js', 'shared/vendor/supabase.js', 'shared/render.js', 'shared/core.js', 'shared/ui.css', 'data/cases.json',
   'assets/fonts/geist-sans-latin-400-normal.woff2', 'assets/fonts/geist-sans-latin-500-normal.woff2', 'assets/fonts/geist-sans-latin-600-normal.woff2', 'assets/fonts/geist-mono-latin-500-normal.woff2',

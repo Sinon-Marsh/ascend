@@ -180,7 +180,7 @@ function renderStu() {
   $('stuLast').textContent = last ? 'Última práctica: ' + (last.d === d0 ? 'hoy' : last.d === d0 - 1 ? 'ayer' : 'hace ' + (d0 - last.d) + ' días') : (SID ? 'Aún no ha practicado' : 'Agrega a tu alumno en Ajustes');
   $('stuRank').innerHTML = `${emblem(r.tier, 72, r.sub)}<div style="flex:1"><div class="eyebrow">Rango</div><div style="font-size:22px;font-weight:600;color:${r.color}">${r.n}</div><div class="bar" style="margin:9px 0 6px"><i style="width:${Math.round(r.pct * 100)}%;background:${r.color}"></i></div><div class="small faint">${x} XP${r.next ? ' · faltan ' + r.toNext + ' para ' + r.next.n : ''}</div></div>`;
   const days = new Set(recs.map(r => r.d)), wk = recs.filter(r => r.d > d0 - 7), due = unlocked().filter(c => { const u = sU(c.id); return !u || u.due == null || u.due <= d0 }).length;
-  $('stuKpis').innerHTML = `<div class="kpi"><b>🔥 ${streak([...days])}</b><span>Racha (días)</span></div><div class="kpi"><b>${wk.length}</b><span>Solves en 7 días</span></div><div class="kpi"><b>${due}</b><span>Pendientes hoy</span></div>`;
+  $('stuKpis').innerHTML = `<div class="kpi"><b>🔥 ${streak([...days])}</b><span>Racha (días)</span></div><div class="kpi"><b>${wk.length}</b><span>Solves en 7 días</span></div><div class="kpi"><b>${unlocked().filter(c => st(c.id) === 'master').length}</b><span>Dominados</span></div>`;
   const per = {}; recs.forEach(r => per[r.d] = (per[r.d] || 0) + 1); const mx = Math.max(1, ...Object.values(per));
   let b = ''; for (let d = d0 - 13; d <= d0; d++) { const n = per[d] || 0; b += `<div title="${n}"><i style="height:${n / mx * 100}%;opacity:${n ? 1 : .25}"></i><span>${dayDate(d).getDate()}</span></div>` }
   $('stuBars').innerHTML = b; $('stuSets').innerHTML = setsHTML();
@@ -278,7 +278,7 @@ $('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $(
 $('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; dirty.msg = true; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
 /* ---------- CUENTA, ALUMNOS Y SINCRONIZACIÓN (Supabase) ---------- */
-const APP_VERSION = 'v9 · 5 dic';
+const APP_VERSION = 'v10 · 5 dic';
 const sb = Cloud.make('genesis-auth');
 let ME = null, STUDENTS = [], SID = UI.sid || null;
 const TWO_LOOK = {OLL21: ["R U2 R' U' R U R' U' R U' R'", "R U R' U R U' R' U R U2 R'"], OLL22: ["R U2 R2 U' R2 U' R2 U2 R"], OLL23: ["R2 D' R U2 R' D R U2 R"], OLL24: ["r U R' U' r' F R F'"], OLL25: ["F' r U R' U' r' F R", "R' F R B' R' F' R B"], OLL26: ["R U2 R' U' R U' R'"], OLL27: ["R U R' U R U2 R'"], OLL45: ["F R U R' U' F'"], OLL44: ["f R U R' U' f'"], OLL2: ["F R U R' U' F' f R U R' U' f'"], PLLT: ["R U R' U' R' F R2 U' R' U' R U R' F'"], PLLY: ["F R U' R' U' R U R' F' R U R' U' R' F R F'"], PLLUa: ["R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2"], PLLUb: ["R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2"], PLLH: ["M2 U M2 U2 M2 U M2"], PLLZ: ["M' U M2 U M2 U M' U2 M2"]};

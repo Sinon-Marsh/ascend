@@ -83,7 +83,6 @@ body.drillmode .sig{display:none}
   <section class="view on" id="v-home"><div class="stack">
     <div><div class="eyebrow" id="dateTxt"></div><div class="hello" id="hello">Hola</div></div>
     <div class="card glow rankcard" id="rankCard"></div>
-    <button class="big-cta" id="ctaToday"><div><b id="ctaTitle">Repaso de hoy</b><span id="ctaSub"></span></div><div class="arrow">→</div></button>
     <div class="card" id="msgCard" hidden>
       <div class="eyebrow" style="margin-bottom:8px">Mensaje de tu coach</div>
       <h3 id="msgTitle" style="margin-bottom:6px"></h3>
@@ -100,7 +99,7 @@ body.drillmode .sig{display:none}
 
   <!-- PRACTICAR -->
   <section class="view" id="v-drill"><div class="drill">
-    <button class="srcbtn hideRun" id="srcBtn"><span><span class="eyebrow">Practicando</span><b id="srcName">Repaso de hoy</b></span><span class="chg">Cambiar</span></button>
+    <button class="srcbtn hideRun" id="srcBtn"><span><span class="eyebrow">Practicando</span><b id="srcName">Todos los míos</b></span><span class="chg">Cambiar</span></button>
     <div class="scr mono hideRun" id="scr">—</div>
     <div class="pad" id="pad">
       <div class="casehd"><span id="caseName"></span><span class="faint" id="caseLv"></span></div>
@@ -181,8 +180,8 @@ const SETS = ['F2L', 'OLL', 'PLL'];
 const SET_TXT = {F2L: 'Primeras dos capas', OLL: 'Orientar la última capa', PLL: 'Permutar la última capa'};
 const KEY = 'ascend.v1', CKEY = 'ascend.coach', GKEY = 'ascend.gh';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } };
-let S = load(KEY, null) || {u: {}, meta: {mt: 0, hide: false, src: 'today', set: 'PLL', sel: []}};
-S.meta = Object.assign({hide: false, src: 'today', set: 'PLL', sel: [], mt: 0}, S.meta || {});
+let S = load(KEY, null) || {u: {}, meta: {mt: 0, hide: false, src: 'all', set: 'PLL', sel: []}};
+S.meta = Object.assign({hide: false, src: 'all', set: 'PLL', sel: [], mt: 0}, S.meta || {});
 let CO = load(CKEY, {cases: {}, msg: null, student: ''});
 let gcfg = load(GKEY, {});
 let CASES = [], BY = {};
@@ -239,9 +238,6 @@ function renderHome() {
   $('hello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + (name ? ', ' + name : '');
   $('dateTxt').textContent = new Date().toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
   $('rankCard').innerHTML = rankHTML(false);
-  const due = dueToday().length, n = unlocked().length;
-  $('ctaTitle').textContent = !n ? 'Aún no hay casos' : due ? 'Repaso de hoy' : '¡Listo por hoy!';
-  $('ctaSub').textContent = !n ? 'Tu coach te desbloqueará casos en clase' : due ? `${due} caso${due > 1 ? 's' : ''} por repasar` : 'Puedes seguir practicando lo que quieras';
   $('streakN').textContent = streak(allDays()); $('todayN').textContent = solvesOn(today());
   const m = CO.msg; $('msgCard').hidden = !(m && (m.text || m.title));
   if (m) {
@@ -252,14 +248,13 @@ function renderHome() {
   }
   $('homeSets').innerHTML = setsHTML();
 }
-$('ctaToday').onclick = () => { if (!unlocked().length) return; setSrc(dueToday().length ? 'today' : 'all'); go('drill') };
 $('msgPlay').onclick = () => { setSrc('focus'); go('drill') };
 
 /* ---------- PRACTICAR ---------- */
-const SRC = [['today', 'Repaso de hoy'], ['all', 'Todos los míos'], ['F2L', 'Solo F2L'], ['OLL', 'Solo OLL'], ['PLL', 'Solo PLL'], ['focus', 'Los del coach'], ['sel', 'Mi selección']];
+const SRC = [['all', 'Todos los míos'], ['F2L', 'Solo F2L'], ['OLL', 'Solo OLL'], ['PLL', 'Solo PLL'], ['focus', 'Los del coach'], ['sel', 'Mi selección']];
 function pool(src = S.meta.src) {
   const on = unlocked();
-  if (src === 'today') return dueToday();
+  if (src === 'today') src = 'all'; // el repaso de hoy ya no existe
   if (src === 'all') return on;
   if (SETS.includes(src)) return on.filter(c => c.set === src);
   if (src === 'sel') return on.filter(c => S.meta.sel.includes(c.id));
@@ -308,7 +303,7 @@ function next(sameCase) {
   $('drillEmpty').hidden = !empty; $('pad').hidden = empty; $('scr').hidden = empty; $('actions').hidden = empty;
   if (empty) {
     cur = null;
-    $('drillEmpty').innerHTML = S.meta.src === 'today' && unlocked().length ? '<b style="font-size:18px;color:var(--tx)">¡Terminaste el repaso de hoy! ✨</b><br><br>Si quieres seguir, toca «Cambiar» y elige otros casos.' : S.meta.src === 'sel' ? 'Tu selección está vacía. Toca «Cambiar» y elige los casos que quieres practicar.' : 'Todavía no tienes casos aquí. Tu coach te los desbloquea en clase.';
+    $('drillEmpty').innerHTML = S.meta.src === 'sel' ? 'Tu selección está vacía. Toca «Cambiar» y elige los casos que quieres practicar.' : 'Todavía no tienes casos aquí. Tu coach te los desbloquea en clase.';
     return;
   }
   if (!sameCase) {
@@ -430,7 +425,7 @@ function renderProg() {
 }
 
 /* ---------- cuenta, ajustes y sincronización (Supabase) ---------- */
-const APP_VERSION = 'v9 · 5 dic';
+const APP_VERSION = 'v10 · 5 dic';
 const sb = Cloud.make('ascend-auth');
 let WHO = load('ascend.who', null); // {uid, role: 'student'|'coach', sid, name}
 const isTest = () => WHO && WHO.role === 'coach';
@@ -491,7 +486,7 @@ async function sync() {
       const arow = []; for (const [cid, u] of Object.entries(S.u)) for (const r of u.r || []) if (!r.up && r.at) arow.push({student_id: sid, at: r.at, case_id: cid, d: r.d, ms: r.ms, g: r.g, pk: !!r.pk});
       if (arow.length) { const r = await sb.from('attempts').upsert(arow, {onConflict: 'student_id,at', ignoreDuplicates: true}); if (r.error) throw r.error; const ok = new Set(arow.map(x => x.at)); for (const u of Object.values(S.u)) for (const r of u.r || []) if (ok.has(r.at)) r.up = 1 }
       const dq = S.meta.delq || []; if (dq.length) { const r = await sb.from('attempts').delete().eq('student_id', sid).in('at', dq); if (r.error) throw r.error; S.meta.delq = [] }
-      if ((S.meta.mt || 0) > (S.meta.pmt || 0)) { const prefs = {hide: S.meta.hide, src: S.meta.src === 'one' ? 'today' : S.meta.src, set: S.meta.set, sel: S.meta.sel}; const r = await sb.from('student_prefs').upsert({student_id: sid, prefs, updated_ms: S.meta.mt}); if (r.error) throw r.error; S.meta.pmt = S.meta.mt }
+      if ((S.meta.mt || 0) > (S.meta.pmt || 0)) { const prefs = {hide: S.meta.hide, src: S.meta.src === 'one' ? 'all' : S.meta.src, set: S.meta.set, sel: S.meta.sel}; const r = await sb.from('student_prefs').upsert({student_id: sid, prefs, updated_ms: S.meta.mt}); if (r.error) throw r.error; S.meta.pmt = S.meta.mt }
       save();
     }
     syncMsg('Sincronizado · ' + new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}) + (isTest() ? ' · modo prueba' : ''));
@@ -517,7 +512,7 @@ async function enter(user) {
     if (cs.data && cs.data.length) who = {uid: user.id, role: 'coach', sid: cs.data[0].id, name: cs.data[0].nickname, user: user.email};
   }
   if (!who) { await sb.auth.signOut(); showAuth('Esta cuenta todavía no tiene alumno. Pídele a tu coach que te cree tu usuario.'); return }
-  if (S.meta.owner && S.meta.owner !== who.uid) { S = {u: {}, meta: {hide: false, src: 'today', set: 'PLL', sel: [], mt: 0}}; CO = {cases: {}, msg: null, student: ''} }
+  if (S.meta.owner && S.meta.owner !== who.uid) { S = {u: {}, meta: {hide: false, src: 'all', set: 'PLL', sel: [], mt: 0}}; CO = {cases: {}, msg: null, student: ''} }
   S.meta.owner = who.uid; save();
   WHO = who; localStorage.setItem('ascend.who', JSON.stringify(WHO));
   $('auth').hidden = true; markTest(); renderHome(); sync();
@@ -554,7 +549,7 @@ async function checkUpdate() {
 /* ---------- arranque ---------- */
 fetch('../data/cases.json').then(r => r.json()).then(async d => {
   CASES = d.cases; BY = Object.fromEntries(CASES.map(c => [c.id, c]));
-  if (S.meta.src === 'one') S.meta.src = 'today';
+  if (S.meta.src === 'one' || S.meta.src === 'today') S.meta.src = 'all';
   renderHome();
   const {data} = await sb.auth.getSession();
   if (!data.session) { WHO = null; showAuth(''); return }
