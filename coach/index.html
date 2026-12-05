@@ -30,6 +30,8 @@
 .tile .cnt{position:absolute;top:5px;left:7px;font-size:10px;color:var(--tx3)}
 .ghead .btn{height:30px;font-size:12.5px;padding:0 10px}
 .pick .tile{opacity:.5}.pick .tile.sel{opacity:1}
+.opt{cursor:pointer}.xbtn{width:30px;height:30px;border-radius:9px;color:var(--tx2);border:1px solid var(--line);flex:none}
+.linkbtn{font-size:13px;color:var(--tx3);padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -195,11 +197,11 @@ const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentC
 function renderCases() {
   document.querySelectorAll('#setSeg button').forEach(b => b.classList.toggle('on', b.dataset.set === UI.set));
   document.querySelectorAll('#filt .chip').forEach(b => b.classList.toggle('on', b.dataset.f === UI.f));
-  const f = UI.f, list = CASES.filter(c => c.set === UI.set && (f === 'all' || (f === 'on' ? peek(c.id).on : f === 'off' ? !peek(c.id).on : !(peek(c.id).o || []).length)));
+  const f = UI.f, list = CASES.filter(c => c.set === UI.set && (f === 'all' || (f === 'on' ? peek(c.id).on : f === 'off' ? !peek(c.id).on : !(peek(c.id).o || [])[0])));
   const groups = []; for (const c of list) { let g = groups.find(g => g.n === c.group); if (!g) groups.push(g = {n: c.group, cs: []}); g.cs.push(c) }
   $('groups').innerHTML = groups.length ? groups.map(g => { const allOn = g.cs.every(c => peek(c.id).on);
     return `<div><div class="ghead"><h3>${esc(g.n)} <span class="small faint" style="font-weight:400">${g.cs.filter(c => peek(c.id).on).length}/${g.cs.length}</span></h3><button class="btn ghost" data-grp="${esc(g.n)}" data-on="${allOn ? 0 : 1}">${allOn ? 'Bloquear grupo' : 'Desbloquear grupo'}</button></div>
-    <div class="tiles">${g.cs.map(c => { const s = st(c.id), n = (peek(c.id).o || []).length; return `<button class="tile ${s === 'locked' ? 'locked' : ''}" data-id="${c.id}"><div class="im">${svg(c)}</div><span class="nm">${esc(c.n)}</span>${s === 'locked' ? LOCK : `<i class="dot ${s}"></i>`}<span class="cnt">${n ? n + ' alg' : ''}</span></button>` }).join('')}</div></div>` }).join('')
+    <div class="tiles">${g.cs.map(c => { const s = st(c.id), n = (peek(c.id).o || [])[0] ? 1 : 0; return `<button class="tile ${s === 'locked' ? 'locked' : ''}" data-id="${c.id}"><div class="im">${svg(c)}</div><span class="nm">${esc(c.n)}</span>${s === 'locked' ? LOCK : `<i class="dot ${s}"></i>`}<span class="cnt">${n ? '✓ alg' : ''}</span></button>` }).join('')}</div></div>` }).join('')
     : '<div class="empty">No hay casos con este filtro.</div>';
 }
 $('setSeg').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { UI.set = b.dataset.set; saveUI(); renderCases() } };
@@ -222,6 +224,7 @@ function verify(c, a) {
 function openCase(id) {
   const c = BY[id], k = peek(id), u = sU(id), s = stats(u), o = k.o || [];
   const mine = u && u.ch, recs = ((u && u.r) || []).slice(-12).reverse();
+  const sel = o[0] || '', pickList = [...new Set([sel, ...(c.sug || []), c.ref, ...o].filter(Boolean))];
   openSheet(`<div class="stack">
     <div class="row" style="gap:16px"><div style="width:104px;height:104px;flex:none">${svg(c)}</div>
       <div style="flex:1"><div class="eyebrow">${c.set} · ${esc(c.group)}</div><h2 style="margin:4px 0">${esc(c.name)}</h2><div class="small muted">Probabilidad ${c.prob}</div></div></div>
@@ -229,40 +232,32 @@ function openCase(id) {
     <div><div class="eyebrow" style="margin-bottom:8px">Punto de partida</div>
       <div class="seg" id="lvSeg"><button data-lv="0">Nuevo</button><button data-lv="2">Lo conoce</button><button data-lv="4">Ya lo domina</button></div>
       <div class="tiny faint" style="margin-top:6px">${u ? 'Ya practicó este caso: el nivel lo lleva su repaso (nivel actual ' + (u.lv || 0) + ').' : 'Se aplica cuando lo practique por primera vez.'}</div></div>
-    ${(c.sug || []).length ? `<div><div class="eyebrow" style="margin-bottom:8px">Algoritmos comunes · verificados</div><div class="stack" style="gap:8px" id="sugL">
-      ${c.sug.map((a, i) => { const first = o[0] === a, inO = o.includes(a); return `<div class="optrow"><span class="alg">${esc(a)}</span>${first ? '<span class="tiny" style="color:var(--accent);white-space:nowrap">★ La usa</span>' : `<button class="btn sm" style="width:auto;height:30px;padding:0 10px;white-space:nowrap" data-use="${i}">${esc(CO.student || 'Tu alumno')} usa esta</button>`}${inO ? '' : `<button data-addsug="${i}" title="Agregar como opción">+</button>`}</div>` }).join('')}</div>
-      <div class="tiny faint" style="margin-top:6px">«Usa esta» la pone como su algoritmo principal (la primera opción). «+» la agrega como una opción más.</div></div>` : ''}
-    <div><div class="eyebrow" style="margin-bottom:8px">Opciones que le das</div><div class="stack" style="gap:8px" id="optL">
-      ${o.map((a, i) => `<div class="optrow"><span class="alg">${esc(a)}</span>${a === mine ? '<span class="tiny" style="color:var(--accent)">★ su elección</span>' : ''}<button data-up="${i}" title="Subir" ${i ? '' : 'disabled style="opacity:.3"'}>↑</button><button data-del="${i}" title="Quitar">✕</button></div>`).join('') || '<div class="small faint">Todavía no hay opciones.</div>'}</div></div>
-    <div class="field"><label>Agregar opción</label><input class="input mono" id="newAlg" placeholder="R U R' U' …" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="newV"></div>
-      <div class="row wrap"><button class="btn primary sm" id="addAlg" disabled>Agregar</button><button class="btn sm ghost" id="addRef" title="${esc(c.ref)}">Usar la de referencia</button></div>
-      <div class="tiny faint">Referencia: <span class="mono">${esc(c.ref)}</span></div></div>
+    <div><div class="eyebrow">Algoritmo de ${esc(CO.student || 'tu alumno')}</div>
+      <div class="small muted" style="margin:4px 0 10px">Toca el que usa. Es el único que verá en Ascend.</div>
+      <div class="stack" style="gap:8px" id="algPick">
+      ${pickList.map((a, i) => `<div class="opt ${a === sel ? 'on' : ''}" data-pick="${i}" role="button" tabindex="0"><span class="radio"></span><span style="flex:1;min-width:0"><span class="tiny faint">${a === c.ref ? 'Referencia' : (c.sug || []).includes(a) ? 'Común' : 'Escrito por ti'}${a === sel ? ' · <b style="color:var(--accent)">el que usa</b>' : ''}</span><br><span class="alg">${esc(a)}</span></span>${(c.sug || []).includes(a) || a === c.ref ? '' : `<button class="xbtn" data-delalg="${i}" title="Quitar">✕</button>`}</div>`).join('')}
+      </div>
+      ${sel ? `<button class="linkbtn" id="clearSel" style="margin-top:6px">Quitar selección (todavía no lo aprende)</button>` : ''}</div>
+    <div class="field"><label>¿Usa otro? Escríbelo</label><input class="input mono" id="newAlg" placeholder="R U R' U' …" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="newV"></div>
+      <button class="btn primary sm" id="addAlg" style="align-self:flex-start" disabled>Usar este</button></div>
     <div class="field"><label>Nota para tu alumno</label><textarea class="input" id="note" rows="2" placeholder="Tip para reconocerlo, dedo que usa…">${esc(k.note || '')}</textarea></div>
     <div class="card soft stack" style="gap:10px"><h3>Cómo le va</h3>
       <div class="small muted">${u ? `Estado: <b>${STATUS_TXT[st(id)]}</b> · nivel ${u.lv || 0} · próximo repaso ${u.due == null ? '—' : u.due <= today() ? 'hoy' : dayDate(u.due).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'})}` : 'Aún no lo practica.'}</div>
-      ${u && u.ca ? `<div class="small">Su propio algoritmo: <span class="mono">${esc(u.ca)}</span></div>` : ''}
-      ${mine ? `<div class="small">Usa: <span class="mono">${esc(mine)}</span></div>` : ''}
       <div class="kpis"><div class="kpi"><b>${fmtMs(s.ao5)}</b><span>Prom. 5</span></div><div class="kpi"><b>${fmtMs(s.best)}</b><span>Mejor</span></div><div class="kpi"><b>${Math.round(s.err * 100)}%</b><span>Errores</span></div></div>
       ${recs.length ? `<div class="row wrap" style="gap:6px">${recs.map(r => `<span class="g ${r.g}" title="${GT[r.g]} · ${fmtMs(r.ms)}">${GL[r.g]}</span>`).join('')}</div>` : ''}</div>
     <button class="btn" data-close>Listo</button></div>`);
   document.querySelectorAll('#lvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.lv === (k.lv0 || 0)));
   $('onT').onchange = e => { cc(id).on = e.target.checked; touch(id) };
   $('lvSeg').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; cc(id).lv0 = +b.dataset.lv; touch(id); openCase(id) };
-  if ($('sugL')) $('sugL').onclick = e => {
-    const u = e.target.closest('[data-use]'), ad = e.target.closest('[data-addsug]'), arr = cc(id).o;
-    if (u) { const alg = c.sug[+u.dataset.use]; const i = arr.indexOf(alg); if (i >= 0) arr.splice(i, 1); arr.unshift(alg); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Listo: es su algoritmo principal') }
-    if (ad) { const alg = c.sug[+ad.dataset.addsug]; if (!arr.includes(alg)) arr.push(alg); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Opción agregada') }
+  const pickTo = a => { const arr = cc(id).o; const i = arr.indexOf(a); if (i >= 0) arr.splice(i, 1); arr.unshift(a); const wasOn = cc(id).on; cc(id).on = true; touch(id); openCase(id); toast(wasOn ? 'Listo: es el que verá' : 'Listo: seleccionado y desbloqueado') };
+  $('algPick').onclick = e => {
+    const del = e.target.closest('[data-delalg]'); if (del) { e.stopPropagation(); const a = pickList[+del.dataset.delalg], arr = cc(id).o, i = arr.indexOf(a); if (i >= 0) arr.splice(i, 1); touch(id); openCase(id); return }
+    const row = e.target.closest('[data-pick]'); if (row) pickTo(pickList[+row.dataset.pick]);
   };
-  $('optL').onclick = e => {
-    const up = e.target.closest('[data-up]'), del = e.target.closest('[data-del]'), arr = cc(id).o;
-    if (up && +up.dataset.up > 0) { const i = +up.dataset.up; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; touch(id); openCase(id) }
-    if (del) { arr.splice(+del.dataset.del, 1); touch(id); openCase(id) }
-  };
+  if ($('clearSel')) $('clearSel').onclick = () => { cc(id).o = ['', ...cc(id).o.filter(a => a && !(c.sug || []).includes(a) && a !== c.ref)]; touch(id); openCase(id) }; // '' al frente = sin selección; se conservan los escritos a mano
   let ok = '';
   $('newAlg').oninput = e => { const a = e.target.value.trim().replace(/\s+/g, ' '); ok = ''; $('addAlg').disabled = true; if (!a) { $('newV').textContent = ''; return } const v = verify(c, a); $('newV').className = 'verdict ' + (v.ok ? 'ok' : 'bad'); $('newV').textContent = v.msg; if (v.ok) { ok = a; $('addAlg').disabled = false } };
-  const add = a => { const arr = cc(id).o; if (arr.includes(a)) return toast('Esa opción ya está'); arr.push(a); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Opción agregada') };
-  $('addAlg').onclick = () => ok && add(ok);
-  $('addRef').onclick = () => add(c.ref);
+  $('addAlg').onclick = () => ok && pickTo(ok);
   $('note').onchange = e => { cc(id).note = e.target.value.trim(); touch(id) };
 }
 
@@ -283,7 +278,7 @@ $('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $(
 $('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; dirty.msg = true; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
 /* ---------- CUENTA, ALUMNOS Y SINCRONIZACIÓN (Supabase) ---------- */
-const APP_VERSION = 'v8 · 5 dic';
+const APP_VERSION = 'v9 · 5 dic';
 const sb = Cloud.make('genesis-auth');
 let ME = null, STUDENTS = [], SID = UI.sid || null;
 const TWO_LOOK = {OLL21: ["R U2 R' U' R U R' U' R U' R'", "R U R' U R U' R' U R U2 R'"], OLL22: ["R U2 R2 U' R2 U' R2 U2 R"], OLL23: ["R2 D' R U2 R' D R U2 R"], OLL24: ["r U R' U' r' F R F'"], OLL25: ["F' r U R' U' r' F R", "R' F R B' R' F' R B"], OLL26: ["R U2 R' U' R U' R'"], OLL27: ["R U R' U R U2 R'"], OLL45: ["F R U R' U' F'"], OLL44: ["f R U R' U' f'"], OLL2: ["F R U R' U' F' f R U R' U' f'"], PLLT: ["R U R' U' R' F R2 U' R' U' R U R' F'"], PLLY: ["F R U' R' U' R U R' F' R U R' U' R' F R F'"], PLLUa: ["R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2"], PLLUb: ["R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2"], PLLH: ["M2 U M2 U2 M2 U M2"], PLLZ: ["M' U M2 U M2 U M' U2 M2"]};

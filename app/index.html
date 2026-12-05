@@ -46,6 +46,7 @@ body.drillmode .sig{display:none}
 .lastbar{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--tx2);margin-top:6px}
 .lastbar .linkbtn{margin:0;padding:4px 6px}
 .optlist{display:flex;flex-direction:column;gap:8px}
+.algshow{background:var(--card2);border-radius:16px;padding:14px 16px}
 .pad{overflow:hidden}
 @media (max-height:760px){.drill{gap:8px}.scr{font-size:17px;min-height:52px}.pad{gap:6px}.pad .cimgw{width:64px;height:64px}.pad .time{font-size:min(64px,16vw)}.srcbtn{padding:6px 12px}.grades button{padding:9px 4px 8px}.grades button b{font-size:18px}.actions{min-height:100px}.linkbtn{margin-top:0}}
 /* hoy */
@@ -198,7 +199,7 @@ function U(id, create) {
   if (!u && create) { const l0 = (cc(id) && cc(id).lv0) || 0; u = S.u[id] = {lv: l0, due: today(), r: [], t: Date.now()} }
   return u;
 }
-function chosen(id) { const u = S.u[id], o = opts(id); if (u && u.ch && (o.includes(u.ch) || u.ch === u.ca)) return u.ch; return o[0] || (u && u.ca) || ''; }
+function chosen(id) { return opts(id)[0] || ''; } // solo el algoritmo que eligió el coach
 const unlocked = () => CASES.filter(c => isOn(c.id));
 const st = id => status(isOn(id), S.u[id] || (cc(id) && cc(id).lv0 ? {lv: cc(id).lv0} : null));
 const lvOf = id => (S.u[id] ? S.u[id].lv : (cc(id) && cc(id).lv0)) || 0;
@@ -401,28 +402,14 @@ $('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.closest('[da
 
 function openCase(id) {
   const c = BY[id], u = S.u[id], s = stats(u), o = opts(id), mine = chosen(id), note = cc(id) && cc(id).note;
-  const optBtn = (a, i, own) => `<button class="opt ${a === mine ? 'on' : ''}" data-ch="${esc(a)}"><span class="radio"></span><span style="flex:1"><span class="tiny faint">${own ? 'El mío' : 'Opción ' + (i + 1)}</span><br><span class="alg">${esc(a)}</span></span></button>`;
   openSheet(`<div class="stack">
     <div class="row" style="gap:16px"><div style="width:110px;height:110px;flex:none">${svg(c)}</div>
       <div><div class="eyebrow">${c.set} · ${esc(c.group)}</div><h2 style="margin:4px 0">${esc(c.name)}</h2><div class="small muted">${STATUS_TXT[st(id)]} · probabilidad ${c.prob}</div></div></div>
     ${note ? `<div class="card soft small"><span class="eyebrow">Nota de tu coach</span><div style="margin-top:5px;white-space:pre-wrap">${esc(note)}</div></div>` : ''}
-    <div><div class="eyebrow" style="margin-bottom:8px">Elige tu algoritmo</div><div class="stack" style="gap:8px" id="optList">
-      ${o.length ? o.map((a, i) => optBtn(a, i)).join('') : '<div class="small faint">Tu coach todavía no agrega opciones para este caso.</div>'}
-      ${u && u.ca ? optBtn(u.ca, 0, true) : ''}</div></div>
-    <div class="field"><label>¿Usas otro? Escríbelo y lo revisamos</label><input class="input mono" id="ownAlg" placeholder="Ej. R U R' U'" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="ownV"></div><button class="btn sm" id="ownSave" disabled>Guardar como el mío</button></div>
+    <div class="algshow"><div class="eyebrow" style="margin-bottom:8px">Tu algoritmo</div>${mine ? `<div class="alg" style="font-size:18px">${esc(mine)}</div>` : '<div class="small faint">Tu coach todavía no elige el algoritmo de este caso.</div>'}</div>
     <div class="kpis"><div class="kpi"><b>${fmtMs(s.ao5)}</b><span>Promedio de 5</span></div><div class="kpi"><b>${fmtMs(s.best)}</b><span>Mejor</span></div><div class="kpi"><b>${s.n}</b><span>Intentos</span></div></div>
     <div class="grid2"><button class="btn" id="selT">${S.meta.sel.includes(id) ? '✓ En mi selección' : '+ Mi selección'}</button><button class="btn primary" id="playOne">Practicar este</button></div>
   </div>`);
-  $('optList').onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const uu = U(id, true); uu.ch = b.dataset.ch; uu.t = Date.now(); save(); schedulePush(); openCase(id) };
-  let okAlg = '';
-  $('ownAlg').oninput = e => {
-    const a = e.target.value.trim(); okAlg = ''; $('ownSave').disabled = true;
-    if (!a) { $('ownV').textContent = ''; return }
-    let r; try { Cube.parse(a); r = Cube.solves(Cube.caseOf(c.ref), a, c.set) } catch (err) { $('ownV').className = 'verdict bad'; $('ownV').textContent = err.message; return }
-    if (r.ok) { okAlg = Cube.simplify(a) === a ? a : a; $('ownV').className = 'verdict ok'; $('ownV').textContent = '✓ Sí resuelve este caso'; $('ownSave').disabled = false }
-    else { $('ownV').className = 'verdict bad'; $('ownV').textContent = '✕ Ese algoritmo no resuelve este caso' }
-  };
-  $('ownSave').onclick = () => { if (!okAlg) return; const uu = U(id, true); uu.ca = okAlg; uu.ch = okAlg; uu.t = Date.now(); save(); schedulePush(); toast('Guardado: ahora es tu algoritmo'); openCase(id) };
   $('selT').onclick = () => { const i = S.meta.sel.indexOf(id); if (i < 0) S.meta.sel.push(id); else S.meta.sel.splice(i, 1); setMeta('sel', S.meta.sel); openCase(id); renderCases() };
   $('playOne').onclick = () => { closeSheet(); one = id; S.meta.src = 'one'; cur = BY[id]; go('drill'); next(true); renderSrc() };
 }
@@ -443,7 +430,7 @@ function renderProg() {
 }
 
 /* ---------- cuenta, ajustes y sincronización (Supabase) ---------- */
-const APP_VERSION = 'v8 · 5 dic';
+const APP_VERSION = 'v9 · 5 dic';
 const sb = Cloud.make('ascend-auth');
 let WHO = load('ascend.who', null); // {uid, role: 'student'|'coach', sid, name}
 const isTest = () => WHO && WHO.role === 'coach';
