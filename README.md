@@ -24,6 +24,7 @@ Subir `APP_VERSION` en `app/index.html` y `coach/index.html`, y `VERSION` en `sw
 ## Herramientas
 
 - `tools/refs.js`: algoritmos de referencia que definen los 119 casos.
+- `tools/common.js`, `tools/build-common.js` y `tools/search-f2l.js`: algoritmos comunes por caso (campo `sug`), cada uno verificado en el simulador.
 - `tools/build-cases.js`: verifica cada referencia en el simulador (`shared/cube.js`), comprueba que no haya casos repetidos y genera `data/cases.json`.
 
 Fuentes: Geist y Geist Mono (SIL Open Font License), vía Fontsource. Cliente de Supabase: `@supabase/supabase-js` (MIT), en `shared/vendor/`.

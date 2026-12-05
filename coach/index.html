@@ -229,6 +229,9 @@ function openCase(id) {
     <div><div class="eyebrow" style="margin-bottom:8px">Punto de partida</div>
       <div class="seg" id="lvSeg"><button data-lv="0">Nuevo</button><button data-lv="2">Lo conoce</button><button data-lv="4">Ya lo domina</button></div>
       <div class="tiny faint" style="margin-top:6px">${u ? 'Ya practicó este caso: el nivel lo lleva su repaso (nivel actual ' + (u.lv || 0) + ').' : 'Se aplica cuando lo practique por primera vez.'}</div></div>
+    ${(c.sug || []).length ? `<div><div class="eyebrow" style="margin-bottom:8px">Algoritmos comunes · verificados</div><div class="stack" style="gap:8px" id="sugL">
+      ${c.sug.map((a, i) => { const first = o[0] === a, inO = o.includes(a); return `<div class="optrow"><span class="alg">${esc(a)}</span>${first ? '<span class="tiny" style="color:var(--accent);white-space:nowrap">★ La usa</span>' : `<button class="btn sm" style="width:auto;height:30px;padding:0 10px;white-space:nowrap" data-use="${i}">${esc(CO.student || 'Tu alumno')} usa esta</button>`}${inO ? '' : `<button data-addsug="${i}" title="Agregar como opción">+</button>`}</div>` }).join('')}</div>
+      <div class="tiny faint" style="margin-top:6px">«Usa esta» la pone como su algoritmo principal (la primera opción). «+» la agrega como una opción más.</div></div>` : ''}
     <div><div class="eyebrow" style="margin-bottom:8px">Opciones que le das</div><div class="stack" style="gap:8px" id="optL">
       ${o.map((a, i) => `<div class="optrow"><span class="alg">${esc(a)}</span>${a === mine ? '<span class="tiny" style="color:var(--accent)">★ su elección</span>' : ''}<button data-up="${i}" title="Subir" ${i ? '' : 'disabled style="opacity:.3"'}>↑</button><button data-del="${i}" title="Quitar">✕</button></div>`).join('') || '<div class="small faint">Todavía no hay opciones.</div>'}</div></div>
     <div class="field"><label>Agregar opción</label><input class="input mono" id="newAlg" placeholder="R U R' U' …" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="verdict" id="newV"></div>
@@ -245,6 +248,11 @@ function openCase(id) {
   document.querySelectorAll('#lvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.lv === (k.lv0 || 0)));
   $('onT').onchange = e => { cc(id).on = e.target.checked; touch(id) };
   $('lvSeg').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; cc(id).lv0 = +b.dataset.lv; touch(id); openCase(id) };
+  if ($('sugL')) $('sugL').onclick = e => {
+    const u = e.target.closest('[data-use]'), ad = e.target.closest('[data-addsug]'), arr = cc(id).o;
+    if (u) { const alg = c.sug[+u.dataset.use]; const i = arr.indexOf(alg); if (i >= 0) arr.splice(i, 1); arr.unshift(alg); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Listo: es su algoritmo principal') }
+    if (ad) { const alg = c.sug[+ad.dataset.addsug]; if (!arr.includes(alg)) arr.push(alg); if (!cc(id).on) cc(id).on = true; touch(id); openCase(id); toast('Opción agregada') }
+  };
   $('optL').onclick = e => {
     const up = e.target.closest('[data-up]'), del = e.target.closest('[data-del]'), arr = cc(id).o;
     if (up && +up.dataset.up > 0) { const i = +up.dataset.up; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; touch(id); openCase(id) }
@@ -275,7 +283,7 @@ $('mSave').onclick = () => { CO.msg = {title: $('mTitle').value.trim(), text: $(
 $('mClear').onclick = () => { CO.msg = {title: '', text: '', focus: [], at: Date.now()}; dirty.msg = true; saveCO(); renderMsg(); toast('Mensaje borrado') };
 
 /* ---------- CUENTA, ALUMNOS Y SINCRONIZACIÓN (Supabase) ---------- */
-const APP_VERSION = 'v7 · 1 dic';
+const APP_VERSION = 'v8 · 5 dic';
 const sb = Cloud.make('genesis-auth');
 let ME = null, STUDENTS = [], SID = UI.sid || null;
 const TWO_LOOK = {OLL21: ["R U2 R' U' R U R' U' R U' R'", "R U R' U R U' R' U R U2 R'"], OLL22: ["R U2 R2 U' R2 U' R2 U2 R"], OLL23: ["R2 D' R U2 R' D R U2 R"], OLL24: ["r U R' U' r' F R F'"], OLL25: ["F' r U R' U' r' F R", "R' F R B' R' F' R B"], OLL26: ["R U2 R' U' R U' R'"], OLL27: ["R U R' U R U2 R'"], OLL45: ["F R U R' U' F'"], OLL44: ["f R U R' U' f'"], OLL2: ["F R U R' U' F' f R U R' U' f'"], PLLT: ["R U R' U' R' F R2 U' R' U' R U R' F'"], PLLY: ["F R U' R' U' R U R' F' R U R' U' R' F R F'"], PLLUa: ["R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2"], PLLUb: ["R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2"], PLLH: ["M2 U M2 U2 M2 U M2"], PLLZ: ["M' U M2 U M2 U M' U2 M2"]};
